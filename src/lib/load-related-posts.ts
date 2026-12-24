@@ -33,8 +33,11 @@ export interface Logger {
 export class RelatedPostsLoaderError extends BoundaryError {}
 
 /**
- * Core logic for loading related posts data.
- * Extracted from the Astro loader for testability.
+ * Compute related posts for every `.mdx` file directly under `postsDir`.
+ *
+ * A post whose embedding cannot be generated is logged and counted in
+ * `skippedPosts`. Returns an error if a subdirectory of `postsDir` contains
+ * `.mdx` files; filesystem failures reject the promise.
  */
 export async function loadRelatedPosts(
   options: {
