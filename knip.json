@@ -11,5 +11,9 @@
     "reg-simple-keygen-plugin",
     "reg-suit"
   ],
-  "ignore": ["commitlint-plugin-no-external-refs.cjs"]
+  "ignore": ["commitlint-plugin-no-external-refs.cjs"],
+  "entry": ["scripts/*.{mjs,ts}!"],
+  "astro": {
+    "entry": ["astro.config.mjs!", "src/content.config.ts!"]
+  }
 }

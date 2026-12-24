@@ -47,3 +47,6 @@ __screenshots__/
 
 # Wrangler
 .wrangler/
+
+# Captured VRT screenshots
+/__screenshots__/

@@ -33,7 +33,7 @@ const nodeTypesToRemove = new Set([
  * are preserved by `toString`. Only non-text nodes like import/export
  * statements, code blocks, and images are removed.
  */
-export function stripMarkdown(md: string): string {
+function stripMarkdown(md: string): string {
   const tree = processor.parse(md)
 
   visit(tree, (node, index, parent) => {
@@ -58,7 +58,7 @@ export function stripMarkdown(md: string): string {
  * Parse an MDX string and extract the title (from frontmatter) and
  * the body as plain text.
  */
-export function extractTextFromMdx(mdxContent: string): ExtractedText {
+function extractTextFromMdx(mdxContent: string): ExtractedText {
   const { data, content } = matter(mdxContent)
   const title = typeof data.title === 'string' ? data.title : ''
   const body = stripMarkdown(content)
