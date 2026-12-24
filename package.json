@@ -73,7 +73,7 @@
     "@typescript-eslint/eslint-plugin": "8.70.0",
     "@typescript-eslint/parser": "8.70.0",
     "@vitejs/plugin-react": "5.2.0",
-    "@vitest/ui": "4.1.11",
+    "@vitest/ui": "4.1.12",
     "astro-icon": "1.2.0",
     "concurrently": "10.0.7",
     "eslint": "10.15.0",
@@ -88,18 +88,6 @@
     "prettier": "3.9.9",
     "prettier-plugin-astro": "0.14.1",
     "prettier-plugin-tailwindcss": "0.8.1",
-<<<<<<< before updating
-||||||| last update
-    "@tsconfig/strictest": "2.0.8",
-=======
-    "@tsconfig/strictest": "2.0.9",
->>>>>>> after updating
-<<<<<<< before updating
-||||||| last update
-    "@types/node": "24.13.6",
-=======
-    "@types/node": "24.19.2",
->>>>>>> after updating
     "reg-publish-s3-plugin": "0.14.4",
     "reg-simple-keygen-plugin": "0.14.2",
     "reg-suit": "0.14.5",
@@ -109,15 +97,7 @@
     "tsconfig-paths": "4.2.0",
     "tsx": "4.23.13",
     "typescript": "6.0.3",
-<<<<<<< before updating
-    "vitest": "4.1.11"
+    "vitest": "4.1.12"
   },
   "license": "ISC"
-||||||| last update
-    "vitest": "4.1.11"
-  }
-=======
-    "vitest": "4.1.12"
-  }
->>>>>>> after updating
 }
