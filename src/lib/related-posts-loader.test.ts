@@ -16,9 +16,9 @@ import {
 import {
   loadRelatedPosts,
   type Logger,
-  relatedPostsLoader,
   RelatedPostsLoaderError,
-} from '#lib/related-posts-loader'
+} from '#lib/load-related-posts'
+import { relatedPostsLoader } from '#lib/related-posts-loader'
 
 // Mock voyage-embeddings to avoid real API calls
 const mockGenerateEmbedding = vi.fn()

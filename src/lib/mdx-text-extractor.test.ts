@@ -1,35 +1,58 @@
-import { describe, expect, it } from 'vitest'
+import { mkdtemp, rm, writeFile } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import path from 'node:path'
+
+import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
 import {
   computeContentHash,
-  extractTextFromMdx,
-  stripMarkdown,
+  extractTextFromFile,
 } from '#lib/mdx-text-extractor'
 
-describe('stripMarkdown', () => {
-  it('removes heading markers', () => {
-    expect(stripMarkdown('## Hello World')).toBe('Hello World')
+let tmpDir: string
+
+beforeAll(async () => {
+  tmpDir = await mkdtemp(path.join(tmpdir(), 'mdx-text-extractor-test-'))
+})
+
+afterAll(async () => {
+  await rm(tmpDir, { recursive: true, force: true })
+})
+
+async function extract(content: string) {
+  const filePath = path.join(tmpDir, 'post.mdx')
+  await writeFile(filePath, content)
+  return extractTextFromFile(filePath)
+}
+
+async function extractBody(markdown: string) {
+  return (await extract(markdown)).body
+}
+
+describe('extractTextFromFile body', () => {
+  it('removes heading markers', async () => {
+    expect(await extractBody('## Hello World')).toBe('Hello World')
   })
 
-  it('removes bold and italic markers', () => {
-    expect(stripMarkdown('**bold** and *italic*')).toBe('bold and italic')
+  it('removes bold and italic markers', async () => {
+    expect(await extractBody('**bold** and *italic*')).toBe('bold and italic')
   })
 
-  it('converts links to plain text', () => {
-    expect(stripMarkdown('[click here](https://example.com)')).toBe(
+  it('converts links to plain text', async () => {
+    expect(await extractBody('[click here](https://example.com)')).toBe(
       'click here',
     )
   })
 
-  it('removes images', () => {
-    expect(stripMarkdown('![alt text](image.png)')).toBe('')
+  it('removes images', async () => {
+    expect(await extractBody('![alt text](image.png)')).toBe('')
   })
 
-  it('removes inline code', () => {
-    expect(stripMarkdown('use `git push` to deploy')).toBe('use  to deploy')
+  it('removes inline code', async () => {
+    expect(await extractBody('use `git push` to deploy')).toBe('use  to deploy')
   })
 
-  it('removes fenced code blocks', () => {
+  it('removes fenced code blocks', async () => {
     const input = `before
 
 \`\`\`js
@@ -37,39 +60,43 @@ const x = 1
 \`\`\`
 
 after`
-    expect(stripMarkdown(input)).toBe('before\n\nafter')
+    expect(await extractBody(input)).toBe('before\n\nafter')
   })
 
-  it('removes self-closing JSX components', () => {
-    expect(stripMarkdown('<CardLink href="https://example.com" />')).toBe('')
+  it('removes self-closing JSX components', async () => {
+    expect(await extractBody('<CardLink href="https://example.com" />')).toBe(
+      '',
+    )
   })
 
-  it('preserves text children of JSX components', () => {
-    expect(stripMarkdown('<Kbd>Ctrl</Kbd> + <Kbd>C</Kbd>')).toBe('Ctrl + C')
+  it('preserves text children of JSX components', async () => {
+    expect(await extractBody('<Kbd>Ctrl</Kbd> + <Kbd>C</Kbd>')).toBe('Ctrl + C')
   })
 
-  it('removes import/export statements', () => {
+  it('removes import/export statements', async () => {
     const input = `import { Foo } from './foo'
 
 Hello world.`
-    expect(stripMarkdown(input)).toBe('Hello world.')
+    expect(await extractBody(input)).toBe('Hello world.')
   })
 
-  it('removes footnote references', () => {
+  it('removes footnote references', async () => {
     const input = `Some text[^1] here.
 
 [^1]: This is a footnote.`
-    expect(stripMarkdown(input)).toBe('Some text here.\n\nThis is a footnote.')
+    expect(await extractBody(input)).toBe(
+      'Some text here.\n\nThis is a footnote.',
+    )
   })
 
-  it('removes horizontal rules', () => {
+  it('removes horizontal rules', async () => {
     const input = `before\n\n---\n\nafter`
-    expect(stripMarkdown(input)).toBe('before\n\nafter')
+    expect(await extractBody(input)).toBe('before\n\nafter')
   })
 })
 
-describe('extractTextFromMdx', () => {
-  it('extracts title from frontmatter and strips body', () => {
+describe('extractTextFromFile', () => {
+  it('extracts title from frontmatter and strips body', async () => {
     const mdx = `---
 title: 'My Post Title'
 date: '2024-01-01'
@@ -80,24 +107,24 @@ tags: [test]
 
 This is **bold** text with a [link](https://example.com).
 `
-    const result = extractTextFromMdx(mdx)
+    const result = await extract(mdx)
     expect(result.title).toBe('My Post Title')
     expect(result.body).toBe('Introduction\n\nThis is bold text with a link.')
   })
 
-  it('handles MDX without frontmatter title', () => {
+  it('handles MDX without frontmatter title', async () => {
     const mdx = `---
 date: '2024-01-01'
 ---
 
 Hello world.
 `
-    const result = extractTextFromMdx(mdx)
+    const result = await extract(mdx)
     expect(result.title).toBe('')
     expect(result.body).toBe('Hello world.')
   })
 
-  it('removes all frontmatter fields from body', () => {
+  it('removes all frontmatter fields from body', async () => {
     const mdx = `---
 title: 'Test'
 date: '2024-01-01'
@@ -108,13 +135,13 @@ imagePath: '/img.png'
 
 Body content here.
 `
-    const result = extractTextFromMdx(mdx)
+    const result = await extract(mdx)
     expect(result.body).not.toContain('description')
     expect(result.body).not.toContain('imagePath')
     expect(result.body).toBe('Body content here.')
   })
 
-  it('handles Japanese content', () => {
+  it('handles Japanese content', async () => {
     const mdx = `---
 title: 'ブログ始めました'
 date: '2024-01-01'
@@ -122,7 +149,7 @@ date: '2024-01-01'
 
 これは**テスト**です。
 `
-    const result = extractTextFromMdx(mdx)
+    const result = await extract(mdx)
     expect(result.title).toBe('ブログ始めました')
     expect(result.body).toBe('これはテストです。')
   })
