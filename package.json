@@ -2,7 +2,7 @@
   "name": "fohte.net",
   "version": "1.0.0",
   "private": true,
-  "packageManager": "pnpm@12.7.0",
+  "packageManager": "pnpm@12.30.1",
   "type": "module",
   "imports": {
     "#*.astro": "./src/*.astro",
