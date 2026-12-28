@@ -91,7 +91,7 @@
     "reg-publish-s3-plugin": "0.14.4",
     "reg-simple-keygen-plugin": "0.14.2",
     "reg-suit": "0.14.5",
-    "shiki": "4.6.1",
+    "shiki": "4.7.0",
     "textlint": "14.8.4",
     "textlint-rule-preset-ja-technical-writing": "12.1.0",
     "tsconfig-paths": "4.2.0",
