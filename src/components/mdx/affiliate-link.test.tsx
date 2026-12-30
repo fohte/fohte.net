@@ -6,7 +6,7 @@ import { Link } from '#components/mdx/Link.tsx'
 
 vi.mock('#data/ogp.json', () => ({
   default: {
-    'https://www.amazon.co.jp/dp/EXAMPLE?tag=fohte-22': {
+    'https://www.amazon.co.jp/dp/EXAMPLE?tag=example-22': {
       title: 'Example product',
       description: null,
       image: null,
@@ -23,12 +23,12 @@ describe('affiliate link rendering', () => {
   it('adds sponsored to Amazon Markdown links and retains the external rel values', () => {
     expect(
       renderToStaticMarkup(
-        <Link href="https://www.amazon.co.jp/dp/EXAMPLE?tag=fohte-22">
+        <Link href="https://www.amazon.co.jp/dp/EXAMPLE?tag=example-22">
           Amazon
         </Link>,
       ),
     ).toBe(
-      '<a href="https://www.amazon.co.jp/dp/EXAMPLE?tag=fohte-22" class="break-all text-[var(--primary)] no-underline hover:underline" target="_blank" rel="noopener noreferrer sponsored">Amazon</a>',
+      '<a href="https://www.amazon.co.jp/dp/EXAMPLE?tag=example-22" class="break-all text-[var(--primary)] no-underline hover:underline" target="_blank" rel="noopener noreferrer sponsored">Amazon</a>',
     )
   })
 
@@ -45,10 +45,10 @@ describe('affiliate link rendering', () => {
   it('adds sponsored to affiliate CardLinks', () => {
     expect(
       renderToStaticMarkup(
-        <CardLink href="https://www.amazon.co.jp/dp/EXAMPLE?tag=fohte-22" />,
+        <CardLink href="https://www.amazon.co.jp/dp/EXAMPLE?tag=example-22" />,
       ),
     ).toBe(
-      '<a href="https://www.amazon.co.jp/dp/EXAMPLE?tag=fohte-22" class="my-4 flex items-center justify-center gap-6 overflow-hidden border border-[var(--color-border)] px-4 py-4 no-underline transition-colors hover:border-[var(--muted-foreground)]" rel="sponsored"><div class="flex-1"><p class="font-[family-name:var(--font-mono-ui)] text-[15px] font-bold">Example product</p><p class="text-sm text-[var(--muted-foreground)]">www.amazon.co.jp</p></div></a>',
+      '<a href="https://www.amazon.co.jp/dp/EXAMPLE?tag=example-22" class="my-4 flex items-center justify-center gap-6 overflow-hidden border border-[var(--color-border)] px-4 py-4 no-underline transition-colors hover:border-[var(--muted-foreground)]" rel="sponsored"><div class="flex-1"><p class="font-[family-name:var(--font-mono-ui)] text-[15px] font-bold">Example product</p><p class="text-sm text-[var(--muted-foreground)]">www.amazon.co.jp</p></div></a>',
     )
   })
 
