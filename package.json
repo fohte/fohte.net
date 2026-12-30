@@ -82,7 +82,7 @@
     "eslint-plugin-simple-import-sort": "13.0.0",
     "happy-dom": "20.14.0",
     "jsdom": "26.1.0",
-    "knip": "6.57.0",
+    "knip": "6.58.0",
     "neotraverse": "1.0.2",
     "playwright": "1.66.1",
     "prettier": "3.10.3",
