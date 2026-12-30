@@ -1,3 +1,4 @@
+// Short URLs hide the Associate tag, so include only URLs confirmed to redirect to a tagged Amazon page.
 const affiliateShortLinks = new Set([
   'https://amzn.to/3M3eKM4',
   'https://amzn.to/3QrzTT5',
