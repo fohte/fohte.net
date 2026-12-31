@@ -4,6 +4,7 @@ pre-commit:
       # Remove trailing whitespace and ensure final newline
       run: basefmt {staged_files}
       glob: '*'
+      exclude: ['src/content/posts/**']
       stage_fixed: true
 
     prettier:
