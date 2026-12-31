@@ -1,11 +1,51 @@
-import { mkdir, readFile, rm, writeFile } from 'node:fs/promises'
+import { mkdir, readdir, readFile, rm, writeFile } from 'node:fs/promises'
 import path from 'node:path'
 
-import { ok, type Result, ResultAsync } from 'neverthrow'
+import { err, ok, type Result, ResultAsync } from 'neverthrow'
 
 import { EXPECTED_DIMENSIONS } from '#lib/embedding-constants'
 
 export const DEFAULT_EMBEDDINGS_DIR = path.resolve('src/data/embeddings')
+
+export async function removeOrphanedEmbeddingCaches(
+  postSlugs: ReadonlySet<string>,
+  embeddingsDir: string = DEFAULT_EMBEDDINGS_DIR,
+): Promise<Result<void, Error>> {
+  const entriesResult = await ResultAsync.fromPromise(
+    readdir(embeddingsDir, { withFileTypes: true }),
+    (error) => (error instanceof Error ? error : new Error(String(error))),
+  )
+  if (entriesResult.isErr()) {
+    if (
+      'code' in entriesResult.error &&
+      entriesResult.error.code === 'ENOENT'
+    ) {
+      return ok(undefined)
+    }
+    return err(entriesResult.error)
+  }
+
+  for (const entry of entriesResult.value) {
+    if (!entry.isFile() || !entry.name.endsWith('.vec')) {
+      continue
+    }
+
+    const slug = entry.name.slice(0, -'.vec'.length)
+    if (postSlugs.has(slug)) {
+      continue
+    }
+
+    const removalResult = await ResultAsync.fromPromise(
+      rm(path.join(embeddingsDir, entry.name), { force: true }),
+      (error) => (error instanceof Error ? error : new Error(String(error))),
+    )
+    if (removalResult.isErr()) {
+      return err(removalResult.error)
+    }
+  }
+
+  return ok(undefined)
+}
 
 /**
  * Read a cached embedding vector from a .vec file.
