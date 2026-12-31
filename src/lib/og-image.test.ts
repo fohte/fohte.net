@@ -101,6 +101,29 @@ const titleGlyphStartDistance = async (png: Buffer) => {
   return undefined
 }
 
+const titleUsesLargeFontSize = async (png: Buffer) => {
+  const { data, info } = await sharp(png)
+    .extract({ left: 300, top: 180, width: 380, height: 300 })
+    .removeAlpha()
+    .raw()
+    .toBuffer({ resolveWithObject: true })
+  let rightmostPixel = -1
+
+  for (let y = 0; y < info.height; y += 1) {
+    for (let x = 0; x < info.width; x += 1) {
+      const offset = (y * info.width + x) * info.channels
+      const visible =
+        (data[offset] ?? 0) > 200 &&
+        (data[offset + 1] ?? 0) > 200 &&
+        (data[offset + 2] ?? 0) > 200
+
+      if (visible) rightmostPixel = Math.max(rightmostPixel, x + 300)
+    }
+  }
+
+  return rightmostPixel > 600
+}
+
 const greenBounds = async (png: Buffer) => {
   const { data, info } = await sharp(png)
     .raw()
@@ -268,23 +291,23 @@ describe('renderOgImage', () => {
     expect(await titleGlyphStartDistance(result)).toEqual(46)
   })
 
-  it('fits a title on one line when the space uses 0.227em', async () => {
+  it('fits a title on one line at 600px with a 0.227em space', async () => {
     const filename = 'clear.png'
     await writeEmptyGraphic(filename)
 
-    // Keep this title length: at 56px it fits the 600px column with a 0.227em space (583.9px)
-    // but not with a 0.6em space (604.8px).
+    // At 56px, each word fits 520px; the full title is 583.9px with a 0.227em space
+    // and 604.8px with a 0.6em space, bracketing the 600px column.
     const natural = await render({
       id: 'sample-post',
       data: {
-        title: 'ABCDEFGHIJKLMNOP O',
+        title: 'ABCDEFGH IJKLMNOPQ',
         ogImageGraphic: filename,
       },
     })
     const explicit = await render({
       id: 'sample-post',
       data: {
-        title: 'ABCDEFGHIJKLMNOP\nO',
+        title: 'ABCDEFGH\nIJKLMNOPQ',
         ogImageGraphic: filename,
       },
     })
@@ -293,6 +316,20 @@ describe('renderOgImage', () => {
     if ('error' in explicit) throw new Error(explicit.error)
 
     expect(natural.equals(explicit)).toEqual(false)
+  })
+
+  it('uses the 56px title size when 17 letters fit the 600px column', async () => {
+    const filename = 'clear.png'
+    await writeEmptyGraphic(filename)
+
+    const result = await render({
+      id: 'sample-post',
+      data: { title: 'ABCDEFGHIJKLMNOPQ', ogImageGraphic: filename },
+    })
+
+    if ('error' in result) throw new Error(result.error)
+
+    expect(await titleUsesLargeFontSize(result)).toEqual(true)
   })
 
   it('normalizes repeated spaces and NBSP in graphic titles', async () => {
