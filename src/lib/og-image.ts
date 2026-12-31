@@ -20,7 +20,14 @@ const graphicArea = { left: 640, top: 80, width: 480, height: 470 }
 const leftColumnWidth = 520
 const leftColumnWidthPx = `${String(leftColumnWidth)}px`
 const minimumTitleFontSize = 24
-const titleFontSizes = [56, 48, 40, 32, minimumTitleFontSize]
+const titleMeasurementFontSize = 56
+const titleFontSizes = [
+  titleMeasurementFontSize,
+  48,
+  40,
+  32,
+  minimumTitleFontSize,
+]
 
 type OgImagePost = {
   id: string
@@ -204,12 +211,9 @@ const tags = (post: OgImagePost, maxWidth?: string) =>
 
 const contentColumn = (
   post: OgImagePost,
-  layout: {
-    titleFontSize: number
-    titleWrap: 'ellipsis' | 'break-word' | 'pre-wrap'
-    titleText?: string
-    width?: number
-  },
+  layout: { titleFontSize: number; width?: number } & (
+    { titleWrap: 'ellipsis' } | { titleWrap: 'pre-wrap'; titleText: string }
+  ),
 ) => {
   const h = createElement
   const width =
@@ -230,13 +234,11 @@ const contentColumn = (
             ? { overflow: 'hidden' as const, textOverflow: 'ellipsis' }
             : {
                 wordBreak: 'break-word' as const,
-                ...(layout.titleWrap === 'pre-wrap'
-                  ? { whiteSpace: 'pre-wrap' as const }
-                  : {}),
+                whiteSpace: 'pre-wrap' as const,
               }),
         },
       },
-      layout.titleText ?? post.data.title,
+      layout.titleWrap === 'ellipsis' ? post.data.title : layout.titleText,
     ),
     h(
       'div',
@@ -326,7 +328,7 @@ const measureTitleWidths = async (title: string, fonts: Fonts) => {
           flexDirection: 'row' as const,
           width: '10000px',
           fontFamily: 'IBM Plex Mono, Noto Sans JP',
-          fontSize: '56px',
+          fontSize: `${String(titleMeasurementFontSize)}px`,
           fontWeight: 700,
           lineHeight: 1.2,
         },
@@ -360,7 +362,7 @@ const fitTitleFontSize = async (post: OgImagePost, fonts: Fonts) => {
       const measuredWidth = titleWidths.get(text)
       return measuredWidth === undefined
         ? Number.POSITIVE_INFINITY
-        : (measuredWidth * fontSize) / titleFontSizes[0]
+        : (measuredWidth * fontSize) / titleMeasurementFontSize
     })
   const measureColumnHeight = async (
     fontSize: number,
@@ -373,26 +375,18 @@ const fitTitleFontSize = async (post: OgImagePost, fonts: Fonts) => {
     return readSvgHeight(svg)
   }
 
-  for (const fontSize of titleFontSizes) {
-    const layout = layoutAt(fontSize)
-    if (layout.widestUnbreakableWidth > leftColumnWidth) continue
-    if (
-      (await measureColumnHeight(fontSize, layout.lines)) <= graphicArea.height
-    ) {
-      return { fontSize, titleLines: layout.lines }
-    }
-  }
-
   const minimumLayout = layoutAt(minimumTitleFontSize)
-  if (minimumLayout.widestUnbreakableWidth <= leftColumnWidth) {
-    return {
-      fontSize: minimumTitleFontSize,
-      titleLines: minimumLayout.lines,
-    }
-  }
+  const overflowUnavoidable =
+    minimumLayout.widestUnbreakableWidth > leftColumnWidth
 
   for (const fontSize of titleFontSizes) {
     const layout = layoutAt(fontSize)
+    if (
+      !overflowUnavoidable &&
+      layout.widestUnbreakableWidth > leftColumnWidth
+    ) {
+      continue
+    }
     if (
       (await measureColumnHeight(fontSize, layout.lines)) <= graphicArea.height
     ) {

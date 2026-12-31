@@ -214,37 +214,51 @@ const columnSummary = async (empty: Buffer, filled: Buffer) => {
 }
 
 describe('renderOgImage', () => {
-  it('wraps Japanese, English, and mixed titles at phrase boundaries', () => {
-    const cases = [
-      layoutOgTitle('はじめての小型潜水艦づくり', 520, estimateTitleWidth),
-      layoutOgTitle(
-        '小さく組み立てて長く使う木工の工夫',
-        520,
-        estimateTitleWidth,
-      ),
-      layoutOgTitle(
-        'A Pocket Guide to Quiet Paper Airplanes',
-        520,
-        estimateTitleWidth,
-      ),
-      layoutOgTitle('AI の記録から始める小さな工作机', 520, estimateTitleWidth),
-      layoutOgTitle('2030 年の小さな木製船を作る', 520, estimateTitleWidth),
-      layoutOgTitle('z'.repeat(48), 520, estimateTitleWidth),
-      layoutOgTitle('A short title   ', 520, estimateTitleWidth),
-    ].map(({ lines, widestUnbreakableWidth }) => [
-      lines,
-      (widestUnbreakableWidth * 24) / 56 > 520,
-    ])
+  it.each([
+    {
+      name: 'Japanese',
+      title: 'はじめての小型潜水艦づくり',
+      expected: ['はじめての', '小型潜水艦づくり'],
+    },
+    {
+      name: 'Japanese',
+      title: '小さく組み立てて長く使う木工の工夫',
+      expected: ['小さく組み立てて', '長く使う木工の工夫'],
+    },
+    {
+      name: 'English',
+      title: 'A Pocket Guide to Quiet Paper Airplanes',
+      expected: ['A Pocket Guide to', 'Quiet Paper', 'Airplanes'],
+    },
+    {
+      name: 'mixed-language',
+      title: 'AI の記録から始める小さな工作机',
+      expected: ['AI\u00a0の記録から', '始める小さな工作机'],
+    },
+    {
+      name: 'numbered Japanese',
+      title: '2030 年の小さな木製船を作る',
+      expected: ['2030\u00a0年の小さな', '木製船を作る'],
+    },
+  ])('wraps a $name title at phrase boundaries', ({ title, expected }) => {
+    expect(layoutOgTitle(title, 520, estimateTitleWidth).lines).toEqual(
+      expected,
+    )
+  })
 
-    expect(cases).toEqual([
-      [['はじめての', '小型潜水艦づくり'], false],
-      [['小さく組み立てて', '長く使う木工の工夫'], false],
-      [['A Pocket Guide to', 'Quiet Paper', 'Airplanes'], false],
-      [['AI\u00a0の記録から', '始める小さな工作机'], false],
-      [['2030\u00a0年の小さな', '木製船を作る'], false],
-      [['z'.repeat(48)], true],
-      [['A short title'], false],
-    ])
+  it('reports the width of an unbroken title that exceeds the column', () => {
+    const title = 'z'.repeat(48)
+
+    expect(layoutOgTitle(title, 520, estimateTitleWidth)).toEqual({
+      lines: [title],
+      widestUnbreakableWidth: 1488,
+    })
+  })
+
+  it('omits trailing whitespace from title lines', () => {
+    expect(
+      layoutOgTitle('A short title   ', 520, estimateTitleWidth).lines,
+    ).toEqual(['A short title'])
   })
 
   it('keeps the 1200x630 PNG output when no graphic is specified', async () => {
