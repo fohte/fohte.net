@@ -1,14 +1,15 @@
 // @vitest-environment node
 
 import { createHash } from 'node:crypto'
-import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
+import { mkdtemp, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
 import sharp from 'sharp'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 
-import { getOgImageGraphicUrl, renderOgImage } from '#lib/og-image'
+import { renderOgImage } from '#lib/og-image'
+import { getOgImageGraphicUrl } from '#lib/og-image-graphic'
 
 type OgImagePost = Parameters<typeof renderOgImage>[0]
 
@@ -114,16 +115,15 @@ const readPixel = async (png: Buffer, x: number, y: number) => {
   return [data[0], data[1], data[2], info.channels]
 }
 
-const pngGeometry = async (png: Buffer, hash: string | undefined) => {
+const pngGeometry = async (png: Buffer) => {
   const metadata = await sharp(png).metadata()
-  return [metadata.width, metadata.height, hash]
+  return [metadata.width, metadata.height]
 }
 
 const graphicGeometry = async (
   png: Buffer,
   sourceWidth: number,
   sourceHeight: number,
-  hash: string | undefined,
 ) => {
   const metadata = await sharp(png).metadata()
   const bounds = await greenBounds(png)
@@ -140,7 +140,6 @@ const graphicGeometry = async (
       bounds.right < 1120 &&
       bounds.top >= 80 &&
       bounds.bottom < 550,
-    hash,
   ]
 }
 
@@ -209,11 +208,7 @@ describe('renderOgImage', () => {
 
     if ('error' in result) throw new Error(result.error)
 
-    expect(await pngGeometry(result.png, result.graphicHash)).toEqual([
-      1200,
-      630,
-      undefined,
-    ])
+    expect(await pngGeometry(result)).toEqual([1200, 630])
   })
 
   it('draws the title and tags when no graphic is specified', async () => {
@@ -234,10 +229,7 @@ describe('renderOgImage', () => {
     if ('error' in titled) throw new Error(titled.error)
     if ('error' in tagged) throw new Error(tagged.error)
 
-    expect(outputDifferences(blank.png, titled.png, tagged.png)).toEqual([
-      false,
-      false,
-    ])
+    expect(outputDifferences(blank, titled, tagged)).toEqual([false, false])
   })
 
   it.each([
@@ -281,23 +273,9 @@ describe('renderOgImage', () => {
 
       if ('error' in result) throw new Error(result.error)
 
-      const expected = [
-        1200,
-        630,
-        true,
-        true,
-        true,
-        createHash('sha256')
-          .update(await readFile(join(graphicDirectory, fixture.filename)))
-          .digest('hex'),
-      ]
+      const expected = [1200, 630, true, true, true]
       expect(
-        await graphicGeometry(
-          result.png,
-          fixture.width,
-          fixture.height,
-          result.graphicHash,
-        ),
+        await graphicGeometry(result, fixture.width, fixture.height),
       ).toEqual(expected)
     },
   )
@@ -322,17 +300,12 @@ describe('renderOgImage', () => {
     })
     if ('error' in result) throw new Error(result.error)
 
-    expect(
-      await graphicGeometry(result.png, 80, 160, result.graphicHash),
-    ).toEqual([
+    expect(await graphicGeometry(result, 80, 160)).toEqual([
       1200,
       630,
       true,
       true,
       true,
-      createHash('sha256')
-        .update(await readFile(join(graphicDirectory, filename)))
-        .digest('hex'),
     ])
   })
 
@@ -348,7 +321,7 @@ describe('renderOgImage', () => {
 
     if ('error' in result) throw new Error(result.error)
 
-    expect(await svgGeometry(result.png)).toEqual([2, 880, 315])
+    expect(await svgGeometry(result)).toEqual([2, 880, 315])
   })
 
   it('preserves transparent pixels while compositing a translucent raster graphic', async () => {
@@ -382,10 +355,7 @@ describe('renderOgImage', () => {
     if ('error' in plain) throw new Error(plain.error)
     if ('error' in composited) throw new Error(composited.error)
 
-    expect(await transparencySummary(composited.png, plain.png)).toEqual([
-      true,
-      true,
-    ])
+    expect(await transparencySummary(composited, plain)).toEqual([true, true])
   })
 
   it.each([
@@ -412,6 +382,12 @@ describe('renderOgImage', () => {
       name: 'long tag',
       title: 'A sample article',
       tags: ['long-tag-'.repeat(9)],
+    },
+    {
+      name: 'Japanese long title',
+      title:
+        '技術書典 17 で『いまからはじめる Vim コマンド実践入門』を頒布します',
+      tags: ['Vim', '入門書', '技術書典', '新刊'],
     },
   ])('keeps a $name inside the left column', async (fixture) => {
     const filename = 'clear.png'
@@ -441,11 +417,7 @@ describe('renderOgImage', () => {
     if ('error' in empty) throw new Error(empty.error)
     if ('error' in filled) throw new Error(filled.error)
 
-    expect(await columnSummary(empty.png, filled.png)).toEqual([
-      true,
-      true,
-      true,
-    ])
+    expect(await columnSummary(empty, filled)).toEqual([true, true, true])
   })
 
   it('draws the title and tags in the graphic layout', async () => {
@@ -478,9 +450,10 @@ describe('renderOgImage', () => {
     if ('error' in titled) throw new Error(titled.error)
     if ('error' in tagged) throw new Error(tagged.error)
 
-    expect(
-      await leftColumnDifferences(empty.png, titled.png, tagged.png),
-    ).toEqual([true, true])
+    expect(await leftColumnDifferences(empty, titled, tagged)).toEqual([
+      true,
+      true,
+    ])
   })
 
   it('reports a graphic decode failure with the post id and filename', async () => {

@@ -15,10 +15,7 @@ type Props = InferGetStaticPropsType<typeof getStaticPaths>
 
 export const GET: APIRoute<Props> = async ({ props }) => {
   const { post } = props
-  const { png } = await renderOgImage(post).match(
-    (result) => result,
-    failOgImageBuild,
-  )
+  const png = await renderOgImage(post).match((png) => png, failOgImageBuild)
 
   return new Response(new Uint8Array(png), {
     headers: {

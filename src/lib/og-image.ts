@@ -7,11 +7,7 @@ import satori from 'satori'
 import sharp from 'sharp'
 
 import { BoundaryError } from '#errors'
-import {
-  getOgImageGraphicUrl,
-  loadOgImageGraphic,
-  type OgImageGraphic,
-} from '#lib/og-image-graphic'
+import { loadOgImageGraphic, type OgImageGraphic } from '#lib/og-image-graphic'
 
 const require = createRequire(import.meta.url)
 
@@ -20,6 +16,8 @@ const resolvePackageFile = (pkg: string, file: string) =>
 
 const frame = { width: 1200, height: 630 }
 const graphicArea = { left: 640, top: 80, width: 480, height: 470 }
+const leftColumnWidth = 520
+const leftColumnWidthPx = `${String(leftColumnWidth)}px`
 const minimumTitleFontSize = 24
 const titleFontSizes = [56, 48, 40, 32, minimumTitleFontSize]
 
@@ -30,11 +28,6 @@ type OgImagePost = {
     tags?: string[]
     ogImageGraphic?: string
   }
-}
-
-type OgImageRender = {
-  png: Buffer
-  graphicHash?: string
 }
 
 class OgImageBuildError extends BoundaryError {}
@@ -96,8 +89,6 @@ const loadFonts = async () => {
     },
   ]
 }
-
-export { getOgImageGraphicUrl }
 
 export const failOgImageBuild = (cause: Error): never => {
   // eslint-disable-next-line no-restricted-syntax -- Astro fails static generation only when an error is thrown.
@@ -182,10 +173,7 @@ const card = (content: ReactElement) => {
   )
 }
 
-const tags = (
-  post: OgImagePost,
-  extraStyle?: { maxWidth: string; wordBreak: 'break-all' },
-) =>
+const tags = (post: OgImagePost, maxWidth?: string) =>
   (post.data.tags ?? []).map((tag) =>
     createElement(
       'span',
@@ -193,6 +181,9 @@ const tags = (
         style: {
           display: 'flex',
           alignItems: 'center',
+          ...(maxWidth === undefined
+            ? {}
+            : { maxWidth, boxSizing: 'border-box' as const }),
           fontSize: '28px',
           fontWeight: 500,
           color: '#A1A1AA',
@@ -200,22 +191,62 @@ const tags = (
           border: '1px solid #2A2A2A',
           borderRadius: '4px',
           padding: '8px 20px',
-          ...(extraStyle
-            ? {
-                maxWidth: extraStyle.maxWidth,
-                boxSizing: 'border-box' as const,
-                wordBreak: extraStyle.wordBreak,
-              }
-            : {}),
+          ...(maxWidth === undefined
+            ? {}
+            : { wordBreak: 'break-all' as const }),
         },
       },
       tag,
     ),
   )
 
-const renderLegacySvg = async (post: OgImagePost, fonts: Fonts) => {
+const contentColumn = (
+  post: OgImagePost,
+  layout: {
+    titleFontSize: number
+    titleWrap: 'ellipsis' | 'break-word'
+    width?: number
+  },
+) => {
   const h = createElement
+  const width =
+    layout.width === undefined ? undefined : `${String(layout.width)}px`
 
+  return [
+    siteName(),
+    h(
+      'div',
+      {
+        style: {
+          ...(width === undefined ? {} : { width, maxWidth: width }),
+          fontSize: `${String(layout.titleFontSize)}px`,
+          fontWeight: 700,
+          color: '#FAFAFA',
+          lineHeight: 1.2,
+          ...(layout.titleWrap === 'ellipsis'
+            ? { overflow: 'hidden' as const, textOverflow: 'ellipsis' }
+            : { wordBreak: 'break-word' as const }),
+        },
+      },
+      post.data.title,
+    ),
+    h(
+      'div',
+      {
+        style: {
+          display: 'flex',
+          flexWrap: 'wrap' as const,
+          gap: '12px',
+          ...(width === undefined ? {} : { width, maxWidth: width }),
+        },
+      },
+      ...tags(post, width),
+    ),
+  ]
+}
+
+const renderGenericSvg = async (post: OgImagePost, fonts: Fonts) => {
+  const h = createElement
   const element = card(
     h(
       'div',
@@ -229,32 +260,7 @@ const renderLegacySvg = async (post: OgImagePost, fonts: Fonts) => {
           height: '630px',
         },
       },
-      siteName(),
-      h(
-        'div',
-        {
-          style: {
-            fontSize: '56px',
-            fontWeight: 700,
-            color: '#FAFAFA',
-            lineHeight: 1.2,
-            overflow: 'hidden' as const,
-            textOverflow: 'ellipsis',
-          },
-        },
-        post.data.title,
-      ),
-      h(
-        'div',
-        {
-          style: {
-            display: 'flex',
-            flexWrap: 'wrap' as const,
-            gap: '12px',
-          },
-        },
-        ...tags(post),
-      ),
+      ...contentColumn(post, { titleFontSize: 56, titleWrap: 'ellipsis' }),
     ),
   )
 
@@ -275,39 +281,15 @@ const graphicColumn = (post: OgImagePost, fontSize: number) => {
         display: 'flex',
         flexDirection: 'column' as const,
         gap: '24px',
-        width: '520px',
+        width: leftColumnWidthPx,
         fontFamily: 'IBM Plex Mono, Noto Sans JP',
       },
     },
-    siteName(),
-    h(
-      'div',
-      {
-        style: {
-          width: '520px',
-          maxWidth: '520px',
-          fontSize: `${String(fontSize)}px`,
-          fontWeight: 700,
-          color: '#FAFAFA',
-          lineHeight: 1.2,
-          wordBreak: 'break-word',
-        },
-      },
-      post.data.title,
-    ),
-    h(
-      'div',
-      {
-        style: {
-          display: 'flex',
-          flexWrap: 'wrap' as const,
-          gap: '12px',
-          width: '520px',
-          maxWidth: '520px',
-        },
-      },
-      ...tags(post, { maxWidth: '520px', wordBreak: 'break-all' }),
-    ),
+    ...contentColumn(post, {
+      titleFontSize: fontSize,
+      titleWrap: 'break-word',
+      width: leftColumnWidth,
+    }),
   )
 }
 
@@ -319,7 +301,7 @@ const readSvgHeight = (svg: string) => {
 const fitTitleFontSize = async (post: OgImagePost, fonts: Fonts) => {
   for (const fontSize of titleFontSizes) {
     const svg = await satori(graphicColumn(post, fontSize), {
-      width: graphicArea.width + 40,
+      width: leftColumnWidth,
       fonts,
     })
     if (readSvgHeight(svg) <= graphicArea.height) return fontSize
@@ -339,7 +321,7 @@ const renderGraphicSvg = async (post: OgImagePost, fonts: Fonts) => {
           position: 'absolute' as const,
           top: `${String(graphicArea.top)}px`,
           left: '80px',
-          width: '520px',
+          width: leftColumnWidthPx,
           height: `${String(graphicArea.height)}px`,
           display: 'flex',
           flexDirection: 'column' as const,
@@ -387,7 +369,7 @@ const renderGraphicPng = async (
 export const renderOgImage = (
   post: OgImagePost,
   directory?: string,
-): ResultAsync<OgImageRender, Error> => {
+): ResultAsync<Buffer, Error> => {
   const graphicResult =
     post.data.ogImageGraphic !== undefined
       ? loadOgImageGraphic(post.id, post.data.ogImageGraphic, directory)
@@ -397,16 +379,11 @@ export const renderOgImage = (
   return graphicResult.andThen((graphic) =>
     ResultAsync.fromPromise(
       loadFonts().then(async (fonts) => {
-        const png = graphic
+        return graphic
           ? await renderGraphicPng(post, fonts, graphic)
-          : await sharp(Buffer.from(await renderLegacySvg(post, fonts)))
+          : await sharp(Buffer.from(await renderGenericSvg(post, fonts)))
               .png()
               .toBuffer()
-
-        return {
-          png,
-          ...(graphic ? { graphicHash: graphic.hash } : {}),
-        }
       }),
       (cause) =>
         new OgImageBuildError(

@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto'
 import { readFile } from 'node:fs/promises'
-import { basename, isAbsolute, resolve, win32 } from 'node:path'
+import { resolve, win32 } from 'node:path'
 
 import { errAsync, ResultAsync } from 'neverthrow'
 
@@ -15,12 +15,7 @@ export type OgImageGraphic = {
 
 class OgImageGraphicError extends BoundaryError {}
 
-const hasDirectory = (filename: string) =>
-  filename !== basename(filename) ||
-  filename !== win32.basename(filename) ||
-  isAbsolute(filename) ||
-  win32.isAbsolute(filename) ||
-  win32.parse(filename).root !== ''
+const hasDirectory = (filename: string) => filename !== win32.basename(filename)
 
 export const loadOgImageGraphic = (
   postId: string,

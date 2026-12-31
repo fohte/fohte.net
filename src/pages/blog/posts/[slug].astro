@@ -8,7 +8,8 @@ import ShareButtons from '#components/astro/ShareButtons.astro'
 import Tag from '#components/astro/Tag.astro'
 import TocList from '#components/astro/TocList.astro'
 import { formatPostDate } from '#lib/format-post-date'
-import { failOgImageBuild, getOgImageGraphicUrl } from '#lib/og-image'
+import { failOgImageBuild } from '#lib/og-image'
+import { getOgImageGraphicUrl } from '#lib/og-image-graphic'
 import { mdxComponents } from '#components/mdx/index.tsx'
 
 export async function getStaticPaths() {
