@@ -8,6 +8,7 @@ import ShareButtons from '#components/astro/ShareButtons.astro'
 import Tag from '#components/astro/Tag.astro'
 import TocList from '#components/astro/TocList.astro'
 import { formatPostDate } from '#lib/format-post-date'
+import { failOgImageBuild, getOgImageGraphicUrl } from '#lib/og-image'
 import { mdxComponents } from '#components/mdx/index.tsx'
 
 export async function getStaticPaths() {
@@ -24,7 +25,13 @@ const formattedDate = formatPostDate(post.data.date)
 const tocHeadings = headings.filter(
   (h) => h.depth <= 3 && h.slug !== 'footnote-label',
 )
-const ogImage = post.data.imagePath || `/og/${post.id}.png`
+const ogImage =
+  post.data.ogImageGraphic !== undefined
+    ? await getOgImageGraphicUrl(post.id, post.data.ogImageGraphic).match(
+        (url) => url,
+        failOgImageBuild,
+      )
+    : post.data.imagePath || `/og/${post.id}.png`
 const postUrl = new URL(`/blog/posts/${post.id}`, Astro.site).href
 
 // Fetch related posts data (gracefully handles missing relatedPosts collection)
