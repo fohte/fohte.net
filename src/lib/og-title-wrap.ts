@@ -1,78 +1,34 @@
 import { loadDefaultJapaneseParser } from 'budoux'
 
-type TitleUnit = {
-  text: string
-  separatorBefore: string
-  breakBefore: boolean
-}
-
 const parser = loadDefaultJapaneseParser()
-const numberPattern = /\p{Number}/u
-const hiraganaPattern = /^\p{Script=Hiragana}/u
 
-const lastCharacter = (text: string) => Array.from(text).pop() ?? ''
-const firstCharacter = (text: string) => Array.from(text)[0] ?? ''
+const keepsWhitespace = (previous: string, next: string) =>
+  /\p{Number}$/u.test(previous) ||
+  /^\s+[\p{Number}\p{Script=Hiragana}]/u.test(next)
 
-const canBreakAtWhitespace = (previousText: string, nextText: string) => {
-  const previous = lastCharacter(previousText)
-  const next = firstCharacter(nextText)
-
-  return (
-    !numberPattern.test(previous) &&
-    !numberPattern.test(next) &&
-    !hiraganaPattern.test(next)
-  )
-}
-
-const titleUnits = (title: string): TitleUnit[] => {
-  const units: TitleUnit[] = []
-  let pendingSeparator = ''
-
-  for (const chunk of parser.parse(title)) {
-    for (const token of chunk.matchAll(/\s+|[^\s]+/gu)) {
-      const text = token[0]
-
-      if (/^\s+$/u.test(text)) {
-        pendingSeparator += text
-        continue
-      }
-
-      const lastUnit = units.at(-1)
-      const canSplit =
-        pendingSeparator !== '' &&
-        lastUnit !== undefined &&
-        canBreakAtWhitespace(lastUnit.text, text)
-
-      if (lastUnit === undefined) {
-        units.push({
-          text: `${pendingSeparator}${text}`,
-          separatorBefore: '',
-          breakBefore: false,
-        })
-      } else if (pendingSeparator !== '' && !canSplit) {
-        lastUnit.text += `${pendingSeparator.replace(/\s/gu, '\u00a0')}${text}`
+const titlePhrases = (title: string) => {
+  const phrases: string[] = []
+  for (const chunk of parser.parse(title.trim())) {
+    for (const token of chunk.match(/\s*\S+|\s+$/gu) ?? []) {
+      const previous = phrases.at(-1)
+      if (
+        previous !== undefined &&
+        (/\s$/u.test(previous) ||
+          (/^\s/u.test(token) && keepsWhitespace(previous, token)))
+      ) {
+        phrases[phrases.length - 1] = previous + token
       } else {
-        units.push({
-          text,
-          separatorBefore: pendingSeparator,
-          breakBefore: true,
-        })
+        phrases.push(token)
       }
-
-      pendingSeparator = ''
     }
   }
-
-  return units
+  return phrases
 }
 
 export const getTitleMeasurementTexts = (title: string) =>
   Array.from(
     new Set(
-      titleUnits(title).flatMap((unit) => [
-        unit.text,
-        `${unit.separatorBefore}${unit.text}`,
-      ]),
+      titlePhrases(title).flatMap((phrase) => [phrase, phrase.trimStart()]),
     ),
   )
 
@@ -81,32 +37,31 @@ export const layoutOgTitle = (
   maxWidth: number,
   measureWidth: (text: string) => number,
 ) => {
-  const units = titleUnits(title)
   const lines: string[] = []
   let line = ''
   let lineWidth = 0
   let widestUnbreakableWidth = 0
 
-  for (const unit of units) {
-    const textWidth = measureWidth(unit.text)
-    widestUnbreakableWidth = Math.max(widestUnbreakableWidth, textWidth)
+  for (const phrase of titlePhrases(title)) {
+    const phraseWidth = measureWidth(phrase)
+    const phraseAtLineStart = phrase.trimStart()
+    const lineStartWidth = measureWidth(phraseAtLineStart)
+    widestUnbreakableWidth = Math.max(widestUnbreakableWidth, lineStartWidth)
 
-    const candidateText = `${unit.separatorBefore}${unit.text}`
-    const candidateWidth = measureWidth(candidateText)
-    if (
-      line !== '' &&
-      unit.breakBefore &&
-      lineWidth + candidateWidth > maxWidth
-    ) {
+    if (line !== '' && lineWidth + phraseWidth > maxWidth) {
       lines.push(line.trimEnd())
-      line = unit.text
-      lineWidth = textWidth
+      line = phraseAtLineStart
+      lineWidth = lineStartWidth
       continue
     }
 
-    const startsLine = line === ''
-    line += startsLine ? unit.text : candidateText
-    lineWidth += startsLine ? textWidth : candidateWidth
+    if (line === '') {
+      line = phraseAtLineStart
+      lineWidth = lineStartWidth
+    } else {
+      line += phrase
+      lineWidth += phraseWidth
+    }
   }
 
   if (line !== '' || lines.length === 0) lines.push(line.trimEnd())

@@ -211,9 +211,7 @@ const tags = (post: OgImagePost, maxWidth?: string) =>
 
 const contentColumn = (
   post: OgImagePost,
-  layout: { titleFontSize: number; width?: number } & (
-    { titleWrap: 'ellipsis' } | { titleWrap: 'pre-wrap'; titleText: string }
-  ),
+  layout: { titleFontSize: number; titleText?: string; width?: number },
 ) => {
   const h = createElement
   const width =
@@ -230,7 +228,7 @@ const contentColumn = (
           fontWeight: 700,
           color: '#FAFAFA',
           lineHeight: 1.2,
-          ...(layout.titleWrap === 'ellipsis'
+          ...(layout.titleText === undefined
             ? { overflow: 'hidden' as const, textOverflow: 'ellipsis' }
             : {
                 wordBreak: 'break-word' as const,
@@ -238,7 +236,7 @@ const contentColumn = (
               }),
         },
       },
-      layout.titleWrap === 'ellipsis' ? post.data.title : layout.titleText,
+      layout.titleText ?? post.data.title,
     ),
     h(
       'div',
@@ -270,7 +268,7 @@ const renderGenericSvg = async (post: OgImagePost, fonts: Fonts) => {
           height: '630px',
         },
       },
-      ...contentColumn(post, { titleFontSize: 56, titleWrap: 'ellipsis' }),
+      ...contentColumn(post, { titleFontSize: 56 }),
     ),
   )
 
@@ -301,7 +299,6 @@ const graphicColumn = (
     },
     ...contentColumn(post, {
       titleFontSize: fontSize,
-      titleWrap: 'pre-wrap',
       titleText: titleLines.join('\n'),
       width: leftColumnWidth,
     }),
@@ -336,7 +333,13 @@ const measureTitleWidths = async (title: string, fonts: Fonts) => {
       ...texts.map((text) =>
         h(
           'span',
-          { style: { display: 'flex', whiteSpace: 'pre' as const } },
+          {
+            style: {
+              display: 'flex',
+              flexShrink: 0,
+              whiteSpace: 'pre' as const,
+            },
+          },
           text,
         ),
       ),
@@ -375,18 +378,9 @@ const fitTitleFontSize = async (post: OgImagePost, fonts: Fonts) => {
     return readSvgHeight(svg)
   }
 
-  const minimumLayout = layoutAt(minimumTitleFontSize)
-  const overflowUnavoidable =
-    minimumLayout.widestUnbreakableWidth > leftColumnWidth
-
   for (const fontSize of titleFontSizes) {
     const layout = layoutAt(fontSize)
-    if (
-      !overflowUnavoidable &&
-      layout.widestUnbreakableWidth > leftColumnWidth
-    ) {
-      continue
-    }
+    if (layout.widestUnbreakableWidth > leftColumnWidth) continue
     if (
       (await measureColumnHeight(fontSize, layout.lines)) <= graphicArea.height
     ) {
@@ -394,6 +388,7 @@ const fitTitleFontSize = async (post: OgImagePost, fonts: Fonts) => {
     }
   }
 
+  const minimumLayout = layoutAt(minimumTitleFontSize)
   return {
     fontSize: minimumTitleFontSize,
     titleLines: minimumLayout.lines,

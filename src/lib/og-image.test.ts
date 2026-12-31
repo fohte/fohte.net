@@ -10,7 +10,6 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 
 import { renderOgImage } from '#lib/og-image'
 import { getOgImageGraphicUrl } from '#lib/og-image-graphic'
-import { layoutOgTitle } from '#lib/og-title-wrap'
 
 type OgImagePost = Parameters<typeof renderOgImage>[0]
 
@@ -121,19 +120,6 @@ const pngGeometry = async (png: Buffer) => {
   return [metadata.width, metadata.height]
 }
 
-const estimateTitleWidth = (text: string) =>
-  Array.from(text).reduce((width, character) => {
-    if (/\s/u.test(character)) return width + 15
-    if (
-      /\p{Script=Hiragana}|\p{Script=Katakana}|\p{Script=Han}/u.test(character)
-    ) {
-      return width + 56
-    }
-    if (/\p{Number}/u.test(character)) return width + 34
-    if (/\p{Script=Latin}/u.test(character)) return width + 31
-    return width + 28
-  }, 0)
-
 const graphicGeometry = async (
   png: Buffer,
   sourceWidth: number,
@@ -214,53 +200,6 @@ const columnSummary = async (empty: Buffer, filled: Buffer) => {
 }
 
 describe('renderOgImage', () => {
-  it.each([
-    {
-      name: 'Japanese',
-      title: 'はじめての小型潜水艦づくり',
-      expected: ['はじめての', '小型潜水艦づくり'],
-    },
-    {
-      name: 'Japanese',
-      title: '小さく組み立てて長く使う木工の工夫',
-      expected: ['小さく組み立てて', '長く使う木工の工夫'],
-    },
-    {
-      name: 'English',
-      title: 'A Pocket Guide to Quiet Paper Airplanes',
-      expected: ['A Pocket Guide to', 'Quiet Paper', 'Airplanes'],
-    },
-    {
-      name: 'mixed-language',
-      title: 'AI の記録から始める小さな工作机',
-      expected: ['AI\u00a0の記録から', '始める小さな工作机'],
-    },
-    {
-      name: 'numbered Japanese',
-      title: '2030 年の小さな木製船を作る',
-      expected: ['2030\u00a0年の小さな', '木製船を作る'],
-    },
-  ])('wraps a $name title at phrase boundaries', ({ title, expected }) => {
-    expect(layoutOgTitle(title, 520, estimateTitleWidth).lines).toEqual(
-      expected,
-    )
-  })
-
-  it('reports the width of an unbroken title that exceeds the column', () => {
-    const title = 'z'.repeat(48)
-
-    expect(layoutOgTitle(title, 520, estimateTitleWidth)).toEqual({
-      lines: [title],
-      widestUnbreakableWidth: 1488,
-    })
-  })
-
-  it('omits trailing whitespace from title lines', () => {
-    expect(
-      layoutOgTitle('A short title   ', 520, estimateTitleWidth).lines,
-    ).toEqual(['A short title'])
-  })
-
   it('keeps the 1200x630 PNG output when no graphic is specified', async () => {
     const result = await render({
       id: 'sample-post',
@@ -432,6 +371,14 @@ describe('renderOgImage', () => {
       tags: ['alpha', 'beta', 'gamma'],
     },
     {
+      name: 'many unique words',
+      title: Array.from(
+        { length: 20 },
+        (_, index) => `paper-${String(index).padStart(3, '0')}`,
+      ).join(' '),
+      tags: ['layout', 'article'],
+    },
+    {
       name: 'multiple tags',
       title: 'A sample article',
       tags: Array.from(
@@ -446,7 +393,7 @@ describe('renderOgImage', () => {
     },
     {
       name: 'Japanese long title',
-      title: '架空の工作室で小さな木製ロボットを組み立てる記録',
+      title: '夏の工作会で『Quiet Paper Robots』を紹介する記録',
       tags: ['読書会', 'Design Notes', 'DIY', '創作'],
     },
   ])('keeps a $name inside the left column', async (fixture) => {
@@ -515,6 +462,48 @@ describe('renderOgImage', () => {
       true,
     ])
   })
+
+  it.each([
+    {
+      name: 'Japanese phrases',
+      title: 'はじめての小型潜水艦づくり',
+      explicitBreaks: 'はじめての\n小型潜水艦づくり',
+    },
+    {
+      name: 'Japanese phrases after an oversized Latin word',
+      title: `${'z'.repeat(40)} 小型潜水艦設計支援システムを作る`,
+      explicitBreaks: `${'z'.repeat(40)}\n小型潜水艦設計支援システムを作る`,
+    },
+  ])(
+    'renders $name as explicit line breaks',
+    async ({ title, explicitBreaks }) => {
+      const filename = 'clear.png'
+      await sharp({
+        create: {
+          width: 1,
+          height: 1,
+          channels: 4,
+          background: { r: 0, g: 0, b: 0, alpha: 0 },
+        },
+      })
+        .png()
+        .toFile(join(graphicDirectory, filename))
+
+      const wrapped = await render({
+        id: 'sample-post',
+        data: { title, ogImageGraphic: filename },
+      })
+      const explicit = await render({
+        id: 'sample-post',
+        data: { title: explicitBreaks, ogImageGraphic: filename },
+      })
+
+      if ('error' in wrapped) throw new Error(wrapped.error)
+      if ('error' in explicit) throw new Error(explicit.error)
+
+      expect(wrapped).toEqual(explicit)
+    },
+  )
 
   it('reports a graphic decode failure with the post id and filename', async () => {
     const filename = 'broken.png'
