@@ -358,17 +358,16 @@ const measureTitleWidths = async (texts: string[], fonts: Fonts) => {
 }
 
 const fitTitleFontSize = async (post: OgImagePost, fonts: Fonts) => {
-  const titleMeasurementTexts = getTitleMeasurementTexts(post.data.title)
-  const titleWidths = await measureTitleWidths(titleMeasurementTexts, fonts)
-  const measureAt = (fontSize: number, text: string) => {
-    const measuredWidth = titleWidths.get(text)
-    return measuredWidth === undefined
-      ? Number.POSITIVE_INFINITY
-      : (measuredWidth * fontSize) / titleMeasurementFontSize
-  }
+  const titleWidths = await measureTitleWidths(
+    getTitleMeasurementTexts(post.data.title),
+    fonts,
+  )
   const layoutAt = (fontSize: number) =>
     layoutOgTitle(post.data.title, leftColumnWidth, (text) => {
-      return measureAt(fontSize, text)
+      const measuredWidth = titleWidths.get(text)
+      return measuredWidth === undefined
+        ? Number.POSITIVE_INFINITY
+        : (measuredWidth * fontSize) / titleMeasurementFontSize
     })
   const measureColumnHeight = async (
     fontSize: number,

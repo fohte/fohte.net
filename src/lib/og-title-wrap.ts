@@ -8,13 +8,16 @@ const keepsWhitespace = (previous: string, next: string) =>
 
 const titlePhrases = (title: string) => {
   const phrases: string[] = []
+  let space = ''
   for (const chunk of parser.parse(title.trim())) {
-    for (const token of chunk.match(/\s*\S+|\s+$/gu) ?? []) {
+    const text = space + chunk
+    space = text.slice(text.trimEnd().length)
+    for (const token of text.match(/\s*\S+/gu) ?? []) {
       const previous = phrases.at(-1)
       if (
         previous !== undefined &&
-        (/\s$/u.test(previous) ||
-          (/^\s/u.test(token) && keepsWhitespace(previous, token)))
+        /^\s/u.test(token) &&
+        keepsWhitespace(previous, token)
       ) {
         phrases[phrases.length - 1] = previous + token
       } else {
@@ -58,7 +61,7 @@ export const layoutOgTitle = (
     }
   }
 
-  if (line !== '' || lines.length === 0) lines.push(line)
+  lines.push(line)
 
   return { lines, widestUnbreakableWidth }
 }

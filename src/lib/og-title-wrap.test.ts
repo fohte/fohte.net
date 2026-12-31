@@ -77,6 +77,15 @@ describe('layoutOgTitle', () => {
     })
   })
 
+  it('keeps whitespace before a Japanese number with the preceding phrase', () => {
+    expect(
+      layoutOgTitle('図書館で借りた本 1つ選んで', 520, estimateTitleWidth),
+    ).toEqual({
+      lines: ['図書館で借りた', '本 1つ選んで'],
+      widestUnbreakableWidth: 224,
+    })
+  })
+
   it('reports the width of an unbroken title that exceeds the column', () => {
     const title = 'z'.repeat(48)
 
