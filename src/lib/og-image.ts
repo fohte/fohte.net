@@ -21,6 +21,8 @@ const leftColumnWidth = 520
 const leftColumnWidthPx = `${String(leftColumnWidth)}px`
 const minimumTitleFontSize = 24
 const titleMeasurementFontSize = 56
+// Its space is 0.227em, and it has no Latin, numeric, or Japanese glyphs.
+// First in this stack, it narrows spaces while those characters fall back unchanged.
 const graphicTitleFontFamily = 'Noto Sans JP Space, IBM Plex Mono, Noto Sans JP'
 const titleFontSizes = [
   titleMeasurementFontSize,

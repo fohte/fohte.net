@@ -261,6 +261,7 @@ describe('renderOgImage', () => {
 
     if ('error' in result) throw new Error(result.error)
 
+    // At 56px, the A advance (0.6em) plus the space (0.227em) is 46.312px, rounded to 46px.
     expect(await titleGlyphStartDistance(result)).toEqual(46)
   })
 
@@ -268,6 +269,8 @@ describe('renderOgImage', () => {
     const filename = 'clear.png'
     await writeEmptyGraphic(filename)
 
+    // This title measures 516.7px with a 0.227em space and 537.6px with a 0.6em space at 56px,
+    // so shortening it could make both widths fit within the 520px column.
     const natural = await render({
       id: 'sample-post',
       data: {
