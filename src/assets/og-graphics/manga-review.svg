@@ -1,0 +1,109 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="480" height="470" viewBox="0 0 480 470">
+  <title>Manga pages with panels, screentone and speech bubbles</title>
+  <defs>
+    <pattern id="tone-fine" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+      <circle cx="3" cy="3" r="1.25" fill="#262626"/>
+    </pattern>
+    <pattern id="tone-coarse" width="10" height="10" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+      <circle cx="5" cy="5" r="2.9" fill="#262626"/>
+    </pattern>
+    <pattern id="tone-light" width="10" height="10" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+      <circle cx="5" cy="5" r="1.5" fill="#F4F0E6"/>
+    </pattern>
+    <path id="ray" d="M0-26-4-150H4z"/>
+    <clipPath id="front-1"><path d="M14 14H270V116L14 134z"/></clipPath>
+    <clipPath id="front-2"><path d="M14 145 130 137 112 252H14z"/></clipPath>
+    <clipPath id="front-3"><path d="M141 136 270 127V252H123z"/></clipPath>
+    <clipPath id="front-4"><path d="M14 263H172L150 386H14z"/></clipPath>
+    <clipPath id="front-5"><path d="M183 263H270V386H161z"/></clipPath>
+    <clipPath id="back-1"><path d="M14 14H270V152L14 136z"/></clipPath>
+    <clipPath id="back-2"><path d="M14 147 270 163V262H14z"/></clipPath>
+    <clipPath id="back-3"><path d="M14 273H270V386H14z"/></clipPath>
+  </defs>
+
+  <g transform="translate(300 232) rotate(10) translate(-142 -200)" stroke-linejoin="round">
+    <rect width="284" height="400" rx="2" fill="#DDD8CB"/>
+    <g clip-path="url(#back-1)">
+      <path d="M0 0H284V160H0z" fill="#E9E4D8"/>
+      <path d="M0 0H284V160H0z" fill="url(#tone-coarse)"/>
+      <path d="M241.2 87.9A46 34 0 1 0 225.4 96.8L242 122z" fill="#F4F0E6" stroke="#262626" stroke-width="3"/>
+      <g fill="#262626"><circle cx="188" cy="66" r="4"/><circle cx="206" cy="66" r="4"/><circle cx="224" cy="66" r="4"/></g>
+    </g>
+    <g clip-path="url(#back-2)">
+      <path d="M0 140H284V270H0z" fill="#262626"/>
+      <path d="M0 140H284V270H0z" fill="url(#tone-light)"/>
+    </g>
+    <g clip-path="url(#back-3)">
+      <path d="M0 270H284V400H0z" fill="#E9E4D8"/>
+      <g fill="#262626" transform="translate(290 400)">
+        <path d="M-20-6-300-16V-24zM-20-9-300-52V-58zM-20-12-300-96V-108zM-19-15-290-140-280-148zM-17-17-230-150-218-156zM-15-19-176-156-168-160zM-12-20-124-160-112-160zM-9-20-76-160-70-160z"/>
+      </g>
+    </g>
+    <g fill="none" stroke="#262626" stroke-width="3">
+      <path d="M14 14H270V152L14 136z"/><path d="M14 147 270 163V262H14z"/><path d="M14 273H270V386H14z"/>
+    </g>
+  </g>
+
+  <g transform="translate(177 238) rotate(-8) translate(-142 -200)" stroke-linejoin="round">
+    <rect x="-3" y="-3" width="290" height="406" rx="4" fill="#111"/>
+    <rect width="284" height="400" rx="2" fill="#F4F0E6"/>
+    <g clip-path="url(#front-1)">
+      <path d="M0 0H284V140H0z" fill="#F4F0E6"/>
+      <path d="M0 0H284V140H0z" fill="url(#tone-fine)"/>
+      <path d="M154.3 95.1A72 38 0 1 0 126.6 102.7L160 119z" fill="#F4F0E6" stroke="#262626" stroke-width="3"/>
+      <g stroke="#262626" stroke-width="5" stroke-linecap="round"><path d="M136 48V84M118 48V74M100 48V86M82 48V68"/></g>
+    </g>
+    <g clip-path="url(#front-2)">
+      <path d="M0 130H140V260H0z" fill="#F4F0E6"/>
+      <g fill="#262626" transform="translate(66 196)">
+      <use href="#ray" transform="rotate(0) scale(1 1)"/>
+      <use href="#ray" transform="rotate(13) scale(0.6 1)"/>
+      <use href="#ray" transform="rotate(29) scale(1.7 1)"/>
+      <use href="#ray" transform="rotate(41) scale(1 1)"/>
+      <use href="#ray" transform="rotate(58) scale(0.6 1)"/>
+      <use href="#ray" transform="rotate(70) scale(1.7 1)"/>
+      <use href="#ray" transform="rotate(88) scale(1 1)"/>
+      <use href="#ray" transform="rotate(101) scale(0.6 1)"/>
+      <use href="#ray" transform="rotate(113) scale(1.7 1)"/>
+      <use href="#ray" transform="rotate(131) scale(1 1)"/>
+      <use href="#ray" transform="rotate(144) scale(0.6 1)"/>
+      <use href="#ray" transform="rotate(162) scale(1.7 1)"/>
+      <use href="#ray" transform="rotate(173) scale(1 1)"/>
+      <use href="#ray" transform="rotate(190) scale(0.6 1)"/>
+      <use href="#ray" transform="rotate(205) scale(1.7 1)"/>
+      <use href="#ray" transform="rotate(217) scale(1 1)"/>
+      <use href="#ray" transform="rotate(234) scale(0.6 1)"/>
+      <use href="#ray" transform="rotate(246) scale(1.7 1)"/>
+      <use href="#ray" transform="rotate(263) scale(1 1)"/>
+      <use href="#ray" transform="rotate(277) scale(0.6 1)"/>
+      <use href="#ray" transform="rotate(291) scale(1.7 1)"/>
+      <use href="#ray" transform="rotate(308) scale(1 1)"/>
+      <use href="#ray" transform="rotate(321) scale(0.6 1)"/>
+      <use href="#ray" transform="rotate(337) scale(1.7 1)"/>
+      <use href="#ray" transform="rotate(349) scale(1 1)"/>
+      </g>
+      <path d="M66 172Q69 193 86 196 69 199 66 220 63 199 46 196 63 193 66 172z" fill="#DC2626"/>
+    </g>
+    <g clip-path="url(#front-3)">
+      <path d="M110 120H284V260H110z" fill="#DC2626"/>
+      <g transform="translate(200 192)">
+        <path d="M4.8 -49.8L13.3 -33.2L28.8 -38.0L30.3 -24.3L51.9 -25.0L40.3 -9.8L54.0 -1.8L41.2 7.0L54.2 21.4L32.5 22.1L32.5 36.0L16.5 32.2L9.7 49.3L-3.4 34.9L-17.1 42.7L-22.4 29.6L-43.2 34.7L-36.4 17.5L-51.9 12.5L-42.0 1.4L-58.8 -10.0L-38.0 -15.0L-41.8 -28.4L-25.2 -28.0L-23.5 -46.0L-6.8 -34.5z" fill="#F4F0E6" stroke="#262626" stroke-width="3"/>
+        <g fill="#262626"><path d="M-17-22H-5L-8 7H-14z"/><circle cx="-11" cy="16" r="5"/><path d="M5-22H17L14 7H8z"/><circle cx="11" cy="16" r="5"/></g>
+      </g>
+    </g>
+    <g clip-path="url(#front-4)">
+      <path d="M0 260H180V400H0z" fill="#F4F0E6"/>
+      <path d="M0 340Q60 300 180 330V400H0z" fill="url(#tone-coarse)"/>
+      <path d="M0 340Q60 300 180 330" fill="none" stroke="#262626" stroke-width="3"/>
+      <path d="M0 274 150 277 0 281zM0 291 96 293 0 296zM0 304 170 308 0 313zM180 284 70 287 180 291zM180 318 110 320 180 323z" fill="#262626"/>
+    </g>
+    <g clip-path="url(#front-5)">
+      <path d="M150 260H284V400H150z" fill="#262626"/>
+      <path d="M197.4 339.2A30 30 0 1 1 209.3 349.2L190 366z" fill="#F4F0E6"/>
+      <g fill="#262626"><circle cx="208" cy="322" r="4"/><circle cx="222" cy="322" r="4"/><circle cx="236" cy="322" r="4"/></g>
+    </g>
+    <g fill="none" stroke="#262626" stroke-width="3">
+      <path d="M14 14H270V116L14 134z"/><path d="M14 145 130 137 112 252H14z"/><path d="M141 136 270 127V252H123z"/><path d="M14 263H172L150 386H14z"/><path d="M183 263H270V386H161z"/>
+    </g>
+  </g>
+</svg>
