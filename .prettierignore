@@ -5,5 +5,8 @@ CHANGELOG.md
 # fight over its formatting on every `copier update`.
 .copier-answers.yml
 
+# Blog Writer owns formatting for published posts, so keep its exports stable.
+src/content/posts/
+
 # Lock files
 pnpm-lock.yaml
