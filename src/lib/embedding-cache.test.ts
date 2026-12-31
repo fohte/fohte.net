@@ -1,5 +1,5 @@
 import { existsSync } from 'node:fs'
-import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
+import { mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 
@@ -17,6 +17,7 @@ import {
 import {
   getOrCreateEmbedding,
   readEmbeddingCache,
+  removeOrphanedEmbeddingCaches,
   writeEmbeddingCache,
 } from '#lib/embedding-cache'
 
@@ -27,6 +28,51 @@ function makeVector(dimensions: number = 1024): number[] {
 function makeCacheFileContent(cacheKey: string, vector: number[]): string {
   return [cacheKey, ...vector.map(String)].join('\n') + '\n'
 }
+
+describe('removeOrphanedEmbeddingCaches', () => {
+  let tmpDir: string
+
+  beforeEach(async () => {
+    tmpDir = await mkdtemp(path.join(tmpdir(), 'embedding-cache-test-'))
+  })
+
+  afterEach(async () => {
+    await rm(tmpDir, { recursive: true, force: true })
+  })
+
+  it('removes orphaned .vec files and preserves matching and non-.vec files', async () => {
+    await writeFile(path.join(tmpDir, 'active-sample.vec'), 'cache', 'utf-8')
+    await writeFile(path.join(tmpDir, 'orphan-sample.vec'), 'cache', 'utf-8')
+    await writeFile(path.join(tmpDir, 'metadata.json'), '{}', 'utf-8')
+
+    const result = await removeOrphanedEmbeddingCaches(
+      new Set(['active-sample']),
+      tmpDir,
+    )
+    if (result.isErr()) {
+      throw result.error
+    }
+
+    expect((await readdir(tmpDir)).sort()).toEqual([
+      'active-sample.vec',
+      'metadata.json',
+    ])
+  })
+
+  it('does not create a missing embeddings directory', async () => {
+    const missingDir = path.join(tmpDir, 'missing')
+
+    const result = await removeOrphanedEmbeddingCaches(
+      new Set(['active-sample']),
+      missingDir,
+    )
+    if (result.isErr()) {
+      throw result.error
+    }
+
+    expect(existsSync(missingDir)).toEqual(false)
+  })
+})
 
 describe('readEmbeddingCache', () => {
   let tmpDir: string
