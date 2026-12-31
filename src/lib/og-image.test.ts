@@ -51,6 +51,56 @@ const writeRaster = async (
   await pipeline.toFile(join(graphicDirectory, filename))
 }
 
+const writeEmptyGraphic = async (filename: string) => {
+  await sharp({
+    create: {
+      width: 1,
+      height: 1,
+      channels: 4,
+      background: { r: 0, g: 0, b: 0, alpha: 0 },
+    },
+  })
+    .png()
+    .toFile(join(graphicDirectory, filename))
+}
+
+const titleGlyphStartDistance = async (png: Buffer) => {
+  const { data, info } = await sharp(png)
+    .extract({ left: 80, top: 280, width: 520, height: 200 })
+    .removeAlpha()
+    .raw()
+    .toBuffer({ resolveWithObject: true })
+
+  for (let y = 0; y < info.height; y += 1) {
+    const intervals: Array<[number, number]> = []
+    let start: number | undefined
+
+    for (let x = 0; x < info.width; x += 1) {
+      const offset = (y * info.width + x) * info.channels
+      const visible =
+        (data[offset] ?? 0) > 200 &&
+        (data[offset + 1] ?? 0) > 200 &&
+        (data[offset + 2] ?? 0) > 200
+
+      if (visible && start === undefined) start = x
+      if (!visible && start !== undefined) {
+        intervals.push([start, x - 1])
+        start = undefined
+      }
+    }
+
+    if (start !== undefined) intervals.push([start, info.width - 1])
+    if (
+      intervals.length === 2 &&
+      intervals.every(([left, right]) => right - left >= 16)
+    ) {
+      return (intervals[1]?.[0] ?? 0) - (intervals[0]?.[0] ?? 0)
+    }
+  }
+
+  return undefined
+}
+
 const greenBounds = async (png: Buffer) => {
   const { data, info } = await sharp(png)
     .raw()
@@ -200,6 +250,45 @@ const columnSummary = async (empty: Buffer, filled: Buffer) => {
 }
 
 describe('renderOgImage', () => {
+  it('renders the graphic title space at 0.227em', async () => {
+    const filename = 'clear.png'
+    await writeEmptyGraphic(filename)
+
+    const result = await render({
+      id: 'sample-post',
+      data: { title: 'A A', ogImageGraphic: filename },
+    })
+
+    if ('error' in result) throw new Error(result.error)
+
+    expect(await titleGlyphStartDistance(result)).toEqual(46)
+  })
+
+  it('fits a title on one line when the space uses 0.227em', async () => {
+    const filename = 'clear.png'
+    await writeEmptyGraphic(filename)
+
+    const natural = await render({
+      id: 'sample-post',
+      data: {
+        title: 'ABCDEFGHIJKLMN O',
+        ogImageGraphic: filename,
+      },
+    })
+    const explicit = await render({
+      id: 'sample-post',
+      data: {
+        title: 'ABCDEFGHIJKLMN\nO',
+        ogImageGraphic: filename,
+      },
+    })
+
+    if ('error' in natural) throw new Error(natural.error)
+    if ('error' in explicit) throw new Error(explicit.error)
+
+    expect(natural.equals(explicit)).toEqual(false)
+  })
+
   it('keeps the 1200x630 PNG output when no graphic is specified', async () => {
     const result = await render({
       id: 'sample-post',

@@ -43,7 +43,7 @@ class OgImageBuildError extends BoundaryError {}
 type Fonts = Awaited<ReturnType<typeof loadFonts>>
 
 const loadFonts = async () => {
-  const [mono400, mono700, jp400, jp700] = await Promise.all([
+  const [mono400, mono700, jp400, jp700, jpSpace700] = await Promise.all([
     readFile(
       resolvePackageFile(
         '@fontsource/ibm-plex-mono',
@@ -66,6 +66,12 @@ const loadFonts = async () => {
       resolvePackageFile(
         '@fontsource/noto-sans-jp',
         'noto-sans-jp-japanese-700-normal.woff',
+      ),
+    ),
+    readFile(
+      resolvePackageFile(
+        '@fontsource/noto-sans-jp',
+        'noto-sans-jp-cyrillic-700-normal.woff',
       ),
     ),
   ])
@@ -92,6 +98,12 @@ const loadFonts = async () => {
     {
       name: 'Noto Sans JP',
       data: jp700,
+      weight: 700 as const,
+      style: 'normal' as const,
+    },
+    {
+      name: 'Noto Sans JP Space',
+      data: jpSpace700,
       weight: 700 as const,
       style: 'normal' as const,
     },
@@ -211,7 +223,12 @@ const tags = (post: OgImagePost, maxWidth?: string) =>
 
 const contentColumn = (
   post: OgImagePost,
-  layout: { titleFontSize: number; titleText?: string; width?: number },
+  layout: {
+    titleFontSize: number
+    titleText?: string
+    titleFontFamily?: string
+    width?: number
+  },
 ) => {
   const h = createElement
   const width =
@@ -227,6 +244,9 @@ const contentColumn = (
           fontSize: `${String(layout.titleFontSize)}px`,
           fontWeight: 700,
           color: '#FAFAFA',
+          ...(layout.titleFontFamily === undefined
+            ? {}
+            : { fontFamily: layout.titleFontFamily }),
           lineHeight: 1.2,
           ...(layout.titleText === undefined
             ? { overflow: 'hidden' as const, textOverflow: 'ellipsis' }
@@ -300,6 +320,7 @@ const graphicColumn = (
     ...contentColumn(post, {
       titleFontSize: fontSize,
       titleText: titleLines.join('\n'),
+      titleFontFamily: 'Noto Sans JP Space, IBM Plex Mono, Noto Sans JP',
       width: leftColumnWidth,
     }),
   )
@@ -323,7 +344,7 @@ const measureTitleWidths = async (texts: string[], fonts: Fonts) => {
           display: 'flex',
           flexDirection: 'row' as const,
           width: '10000px',
-          fontFamily: 'IBM Plex Mono, Noto Sans JP',
+          fontFamily: 'Noto Sans JP Space, IBM Plex Mono, Noto Sans JP',
           fontSize: `${String(titleMeasurementFontSize)}px`,
           fontWeight: 700,
           lineHeight: 1.2,
