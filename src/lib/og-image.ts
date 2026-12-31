@@ -183,7 +183,11 @@ const tags = (post: OgImagePost, maxWidth?: string) =>
           alignItems: 'center',
           ...(maxWidth === undefined
             ? {}
-            : { maxWidth, boxSizing: 'border-box' as const }),
+            : {
+                maxWidth,
+                boxSizing: 'border-box' as const,
+                wordBreak: 'break-all' as const,
+              }),
           fontSize: '28px',
           fontWeight: 500,
           color: '#A1A1AA',
@@ -191,9 +195,6 @@ const tags = (post: OgImagePost, maxWidth?: string) =>
           border: '1px solid #2A2A2A',
           borderRadius: '4px',
           padding: '8px 20px',
-          ...(maxWidth === undefined
-            ? {}
-            : { wordBreak: 'break-all' as const }),
         },
       },
       tag,

@@ -385,9 +385,8 @@ describe('renderOgImage', () => {
     },
     {
       name: 'Japanese long title',
-      title:
-        '技術書典 17 で『いまからはじめる Vim コマンド実践入門』を頒布します',
-      tags: ['Vim', '入門書', '技術書典', '新刊'],
+      title: '夏の読書会で『Small Tools for Curious Robots』を紹介します',
+      tags: ['読書会', 'Design Notes', 'DIY', '創作'],
     },
   ])('keeps a $name inside the left column', async (fixture) => {
     const filename = 'clear.png'
