@@ -1,14 +1,17 @@
 ---
 import type { CollectionEntry } from 'astro:content'
+
+import OgImageGraphic from './OgImageGraphic.astro'
 import { formatPostDate } from '#lib/format-post-date'
 import Tag from './Tag.astro'
 
 interface Props {
   posts: CollectionEntry<'posts'>[]
   activeTag?: string
+  showOgImageGraphics?: boolean
 }
 
-const { posts, activeTag } = Astro.props
+const { posts, activeTag, showOgImageGraphics = false } = Astro.props
 ---
 
 <div class="flex flex-col gap-4">
@@ -27,6 +30,14 @@ const { posts, activeTag } = Astro.props
             style={`background-image: url(${post.data.imagePath})`}
           />
         )}
+        {showOgImageGraphics &&
+          !post.data.imagePath &&
+          post.data.ogImageGraphic && (
+            <OgImageGraphic
+              filename={post.data.ogImageGraphic}
+              class="pointer-events-none absolute top-[-10%] right-3 h-[120%] w-auto max-w-none opacity-25"
+            />
+          )}
         <div class="relative flex flex-col gap-1.5 p-5">
           <time
             class="text-muted-foreground block font-[family-name:var(--font-mono-ui)] text-[11px]"
