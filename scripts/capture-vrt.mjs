@@ -14,6 +14,7 @@ const pages = [
   { name: 'article-japanese', path: '/blog/posts/vrt-japanese' },
   { name: 'article-long-title', path: '/blog/posts/vrt-long-title' },
   { name: 'article-minimal', path: '/blog/posts/vrt-minimal' },
+  { name: 'article-phone-toc', path: '/blog/posts/vrt-phone-toc' },
 ]
 const speakerDeckFixture = `<!doctype html>
 <html>
@@ -188,6 +189,60 @@ async function captureScreenshots() {
           fullPage: true,
           animations: 'disabled',
         })
+
+        if (entry.name === 'article-phone-toc' && viewport.name === 'mobile') {
+          await page.evaluate(() => {
+            const target = document.getElementById('topic-07a')
+            if (!target) return
+            window.scrollTo({
+              top: window.scrollY + target.getBoundingClientRect().top - 100,
+              behavior: 'instant',
+            })
+          })
+          await page.waitForFunction(() => {
+            const toc = document.querySelector('[data-phone-toc-reading]')
+            return (
+              toc instanceof HTMLElement &&
+              !toc.hidden &&
+              toc.querySelector('[data-phone-toc-title]')?.textContent ===
+                'Topic 07A'
+            )
+          })
+          await page.screenshot({
+            path: path.join(
+              screenshotsDirectory,
+              `article-phone-toc-reading-${theme}-mobile.png`,
+            ),
+            animations: 'disabled',
+          })
+
+          await page.locator('[data-phone-toc-toggle]').click()
+          await page.waitForFunction(() => {
+            const nav = document.querySelector('[data-phone-toc-nav]')
+            const activeLink = nav?.querySelector('[aria-current="location"]')
+            return (
+              nav instanceof HTMLElement && !nav.hidden && activeLink != null
+            )
+          })
+          await page.screenshot({
+            path: path.join(
+              screenshotsDirectory,
+              `article-phone-toc-reading-open-${theme}-mobile.png`,
+            ),
+            animations: 'disabled',
+          })
+
+          await page.locator('[data-phone-toc-nav]').evaluate((nav) => {
+            nav.scrollTop = nav.scrollHeight
+          })
+          await page.screenshot({
+            path: path.join(
+              screenshotsDirectory,
+              `article-phone-toc-reading-open-end-${theme}-mobile.png`,
+            ),
+            animations: 'disabled',
+          })
+        }
       }
 
       await context.close()
