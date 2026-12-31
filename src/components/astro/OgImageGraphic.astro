@@ -10,7 +10,7 @@ interface Props {
 
 const { filename, class: className } = Astro.props
 const graphics = import.meta.glob<{ default: ImageMetadata }>(
-  '/src/assets/og-graphics/*.{svg,png,jpg,jpeg,webp}',
+  '/src/assets/og-graphics/*',
   { eager: true },
 )
 const graphic = graphics[`/src/assets/og-graphics/${filename}`]?.default
