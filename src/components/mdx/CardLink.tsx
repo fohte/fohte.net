@@ -3,6 +3,7 @@
 import type * as React from 'react'
 
 import ogpData from '#data/ogp.json'
+import { isAffiliateLink } from '#lib/is-affiliate-link'
 
 export interface CardLinkProps {
   href: string
@@ -39,6 +40,7 @@ export const CardLink: React.FC<CardLinkProps> = ({ href }) => {
     <a
       href={href}
       className="my-4 flex items-center justify-center gap-6 overflow-hidden border border-[var(--color-border)] px-4 py-4 no-underline transition-colors hover:border-[var(--muted-foreground)]"
+      {...(isAffiliateLink(href) && { rel: 'sponsored' })}
     >
       {ogp.image != null && ogp.image !== '' && (
         <div className="flex max-w-[min(40%,250px)] min-w-[min(20%,150px)] items-center justify-center">

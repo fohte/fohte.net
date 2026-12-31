@@ -1,5 +1,7 @@
 import type * as React from 'react'
 
+import { isAffiliateLink } from '#lib/is-affiliate-link'
+
 export type LinkProps = React.AnchorHTMLAttributes<HTMLAnchorElement>
 
 const isInternalLink = (href: string): boolean => {
@@ -13,6 +15,7 @@ export const Link: React.FC<LinkProps> = ({ href, children, ...props }) => {
   }
 
   const isExternal = !isInternalLink(href)
+  const isAffiliate = isAffiliateLink(href)
 
   return (
     <a
@@ -20,6 +23,7 @@ export const Link: React.FC<LinkProps> = ({ href, children, ...props }) => {
       className="break-all text-[var(--primary)] no-underline hover:underline"
       {...(isExternal && { target: '_blank', rel: 'noopener noreferrer' })}
       {...props}
+      {...(isAffiliate && { rel: 'noopener noreferrer sponsored' })}
     >
       {children}
     </a>

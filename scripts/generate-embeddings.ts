@@ -6,6 +6,7 @@ import { err, ok, type Result } from 'neverthrow'
 import {
   DEFAULT_EMBEDDINGS_DIR,
   readEmbeddingCache,
+  removeOrphanedEmbeddingCaches,
   writeEmbeddingCache,
 } from '#lib/embedding-cache'
 import {
@@ -49,10 +50,12 @@ async function main(): Promise<Result<void, Error>> {
 
   // Determine which posts need embedding generation
   const needsGeneration: PostEntry[] = []
+  const postSlugs = new Set<string>()
   let cached = 0
 
   for (const file of mdxFiles) {
     const slug = file.replace(/\.mdx$/, '')
+    postSlugs.add(slug)
     const filePath = path.join(POSTS_DIR, file)
 
     const { title, body } = await extractTextFromFile(filePath)
@@ -70,6 +73,14 @@ async function main(): Promise<Result<void, Error>> {
     }
 
     needsGeneration.push({ slug, text, cacheKey })
+  }
+
+  const cleanupResult = await removeOrphanedEmbeddingCaches(
+    postSlugs,
+    DEFAULT_EMBEDDINGS_DIR,
+  )
+  if (cleanupResult.isErr()) {
+    return err(cleanupResult.error)
   }
 
   if (needsGeneration.length === 0) {

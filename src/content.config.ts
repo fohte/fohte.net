@@ -16,6 +16,7 @@ const posts = defineCollection({
     description: z.string().optional(),
     tags: z.array(z.string()).optional(),
     imagePath: z.string().optional(),
+    ogImageGraphic: z.string().optional(),
   }),
 })
 
