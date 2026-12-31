@@ -455,6 +455,37 @@ describe('renderOgImage', () => {
     ])
   })
 
+  it('renders Japanese phrases as explicit line breaks', async () => {
+    const filename = 'clear.png'
+    await sharp({
+      create: {
+        width: 1,
+        height: 1,
+        channels: 4,
+        background: { r: 0, g: 0, b: 0, alpha: 0 },
+      },
+    })
+      .png()
+      .toFile(join(graphicDirectory, filename))
+
+    const wrapped = await render({
+      id: 'sample-post',
+      data: { title: 'はじめての小型潜水艦づくり', ogImageGraphic: filename },
+    })
+    const explicit = await render({
+      id: 'sample-post',
+      data: {
+        title: 'はじめての\n小型潜水艦づくり',
+        ogImageGraphic: filename,
+      },
+    })
+
+    if ('error' in wrapped) throw new Error(wrapped.error)
+    if ('error' in explicit) throw new Error(explicit.error)
+
+    expect(wrapped).toEqual(explicit)
+  })
+
   it('reports a graphic decode failure with the post id and filename', async () => {
     const filename = 'broken.png'
     await writeFile(join(graphicDirectory, filename), 'not an image')

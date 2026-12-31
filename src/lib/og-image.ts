@@ -8,6 +8,7 @@ import sharp from 'sharp'
 
 import { BoundaryError } from '#errors'
 import { loadOgImageGraphic, type OgImageGraphic } from '#lib/og-image-graphic'
+import { getTitleMeasurementTexts, layoutOgTitle } from '#lib/og-title-wrap'
 
 const require = createRequire(import.meta.url)
 
@@ -19,7 +20,14 @@ const graphicArea = { left: 640, top: 80, width: 480, height: 470 }
 const leftColumnWidth = 520
 const leftColumnWidthPx = `${String(leftColumnWidth)}px`
 const minimumTitleFontSize = 24
-const titleFontSizes = [56, 48, 40, 32, minimumTitleFontSize]
+const titleMeasurementFontSize = 56
+const titleFontSizes = [
+  titleMeasurementFontSize,
+  48,
+  40,
+  32,
+  minimumTitleFontSize,
+]
 
 type OgImagePost = {
   id: string
@@ -203,11 +211,7 @@ const tags = (post: OgImagePost, maxWidth?: string) =>
 
 const contentColumn = (
   post: OgImagePost,
-  layout: {
-    titleFontSize: number
-    titleWrap: 'ellipsis' | 'break-word'
-    width?: number
-  },
+  layout: { titleFontSize: number; titleText?: string; width?: number },
 ) => {
   const h = createElement
   const width =
@@ -224,12 +228,15 @@ const contentColumn = (
           fontWeight: 700,
           color: '#FAFAFA',
           lineHeight: 1.2,
-          ...(layout.titleWrap === 'ellipsis'
+          ...(layout.titleText === undefined
             ? { overflow: 'hidden' as const, textOverflow: 'ellipsis' }
-            : { wordBreak: 'break-word' as const }),
+            : {
+                wordBreak: 'break-word' as const,
+                whiteSpace: 'pre-wrap' as const,
+              }),
         },
       },
-      post.data.title,
+      layout.titleText ?? post.data.title,
     ),
     h(
       'div',
@@ -261,7 +268,7 @@ const renderGenericSvg = async (post: OgImagePost, fonts: Fonts) => {
           height: '630px',
         },
       },
-      ...contentColumn(post, { titleFontSize: 56, titleWrap: 'ellipsis' }),
+      ...contentColumn(post, { titleFontSize: 56 }),
     ),
   )
 
@@ -272,7 +279,11 @@ const renderGenericSvg = async (post: OgImagePost, fonts: Fonts) => {
   })
 }
 
-const graphicColumn = (post: OgImagePost, fontSize: number) => {
+const graphicColumn = (
+  post: OgImagePost,
+  fontSize: number,
+  titleLines: string[],
+) => {
   const h = createElement
 
   return h(
@@ -288,7 +299,7 @@ const graphicColumn = (post: OgImagePost, fontSize: number) => {
     },
     ...contentColumn(post, {
       titleFontSize: fontSize,
-      titleWrap: 'break-word',
+      titleText: titleLines.join('\n'),
       width: leftColumnWidth,
     }),
   )
@@ -299,20 +310,94 @@ const readSvgHeight = (svg: string) => {
   return height === undefined ? Number.POSITIVE_INFINITY : Number(height)
 }
 
+const measureTitleWidths = async (texts: string[], fonts: Fonts) => {
+  const widths = new Map<string, number>()
+  if (texts.length === 0) return widths
+
+  const h = createElement
+  await satori(
+    h(
+      'div',
+      {
+        style: {
+          display: 'flex',
+          flexDirection: 'row' as const,
+          width: '10000px',
+          fontFamily: 'IBM Plex Mono, Noto Sans JP',
+          fontSize: `${String(titleMeasurementFontSize)}px`,
+          fontWeight: 700,
+          lineHeight: 1.2,
+        },
+      },
+      ...texts.map((text) =>
+        h(
+          'span',
+          {
+            style: {
+              display: 'flex',
+              flexShrink: 0,
+              whiteSpace: 'pre' as const,
+            },
+          },
+          text,
+        ),
+      ),
+    ),
+    {
+      width: 10000,
+      fonts,
+      onNodeDetected: (node) => {
+        if (node.type === 'span' && node.textContent !== undefined) {
+          widths.set(node.textContent, node.width)
+        }
+      },
+    },
+  )
+
+  return widths
+}
+
 const fitTitleFontSize = async (post: OgImagePost, fonts: Fonts) => {
-  for (const fontSize of titleFontSizes) {
-    const svg = await satori(graphicColumn(post, fontSize), {
+  const titleWidths = await measureTitleWidths(
+    getTitleMeasurementTexts(post.data.title),
+    fonts,
+  )
+  const layoutAt = (fontSize: number) =>
+    layoutOgTitle(post.data.title, leftColumnWidth, (text) => {
+      const measuredWidth = titleWidths.get(text)
+      return measuredWidth === undefined
+        ? Number.POSITIVE_INFINITY
+        : (measuredWidth * fontSize) / titleMeasurementFontSize
+    })
+  const measureColumnHeight = async (
+    fontSize: number,
+    titleLines: string[],
+  ) => {
+    const svg = await satori(graphicColumn(post, fontSize, titleLines), {
       width: leftColumnWidth,
       fonts,
     })
-    if (readSvgHeight(svg) <= graphicArea.height) return fontSize
+    return readSvgHeight(svg)
   }
 
-  return minimumTitleFontSize
+  for (const fontSize of titleFontSizes) {
+    const layout = layoutAt(fontSize)
+    if (
+      layout.widestUnbreakableWidth <= leftColumnWidth &&
+      (await measureColumnHeight(fontSize, layout.lines)) <= graphicArea.height
+    ) {
+      return { fontSize, titleLines: layout.lines }
+    }
+  }
+
+  return {
+    fontSize: minimumTitleFontSize,
+    titleLines: layoutAt(minimumTitleFontSize).lines,
+  }
 }
 
 const renderGraphicSvg = async (post: OgImagePost, fonts: Fonts) => {
-  const fontSize = await fitTitleFontSize(post, fonts)
+  const { fontSize, titleLines } = await fitTitleFontSize(post, fonts)
   const h = createElement
   const outer = card(
     h(
@@ -329,7 +414,7 @@ const renderGraphicSvg = async (post: OgImagePost, fonts: Fonts) => {
           justifyContent: 'center',
         },
       },
-      graphicColumn(post, fontSize),
+      graphicColumn(post, fontSize, titleLines),
     ),
   )
 
