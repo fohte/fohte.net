@@ -13,6 +13,11 @@ const pages = [
   { name: 'article-components', path: '/blog/posts/vrt-components' },
   { name: 'article-japanese', path: '/blog/posts/vrt-japanese' },
   { name: 'article-long-title', path: '/blog/posts/vrt-long-title' },
+  { name: 'article-graphic', path: '/blog/posts/vrt-graphic' },
+  {
+    name: 'article-graphic-image',
+    path: '/blog/posts/vrt-graphic-image',
+  },
   { name: 'article-minimal', path: '/blog/posts/vrt-minimal' },
 ]
 const speakerDeckFixture = `<!doctype html>
