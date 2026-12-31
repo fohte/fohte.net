@@ -18,7 +18,7 @@ const estimateTitleWidth = (text: string) =>
 describe('layoutOgTitle', () => {
   it.each([
     {
-      name: 'Japanese',
+      name: 'Japanese noun phrase',
       title: 'はじめての小型潜水艦づくり',
       expected: {
         lines: ['はじめての', '小型潜水艦づくり'],
@@ -26,7 +26,7 @@ describe('layoutOgTitle', () => {
       },
     },
     {
-      name: 'Japanese',
+      name: 'Japanese verb phrase',
       title: '小さく組み立てて長く使う木工の工夫',
       expected: {
         lines: ['小さく組み立てて', '長く使う木工の工夫'],
@@ -67,6 +67,13 @@ describe('layoutOgTitle', () => {
     expect(layoutOgTitle(title, 520, estimateTitleWidth)).toEqual({
       lines: ['z'.repeat(40), '小型潜水艦設計支援システムを', '作る'],
       widestUnbreakableWidth: 1240,
+    })
+  })
+
+  it('keeps whitespace before a number with the preceding word', () => {
+    expect(layoutOgTitle('Paper Kit 2', 290, estimateTitleWidth)).toEqual({
+      lines: ['Paper', 'Kit 2'],
+      widestUnbreakableWidth: 155,
     })
   })
 

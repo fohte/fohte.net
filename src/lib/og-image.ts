@@ -310,8 +310,7 @@ const readSvgHeight = (svg: string) => {
   return height === undefined ? Number.POSITIVE_INFINITY : Number(height)
 }
 
-const measureTitleWidths = async (title: string, fonts: Fonts) => {
-  const texts = getTitleMeasurementTexts(title)
+const measureTitleWidths = async (texts: string[], fonts: Fonts) => {
   const widths = new Map<string, number>()
   if (texts.length === 0) return widths
 
@@ -359,13 +358,34 @@ const measureTitleWidths = async (title: string, fonts: Fonts) => {
 }
 
 const fitTitleFontSize = async (post: OgImagePost, fonts: Fonts) => {
-  const titleWidths = await measureTitleWidths(post.data.title, fonts)
+  const titleMeasurementTexts = getTitleMeasurementTexts(post.data.title)
+  const titleWidths = await measureTitleWidths(titleMeasurementTexts, fonts)
+  const measureAt = (fontSize: number, text: string) => {
+    const measuredWidth = titleWidths.get(text)
+    return measuredWidth === undefined
+      ? Number.POSITIVE_INFINITY
+      : (measuredWidth * fontSize) / titleMeasurementFontSize
+  }
+  const titlePhrases = Array.from(
+    new Set(titleMeasurementTexts.map((text) => text.trimStart())),
+  )
+  const overwidePhrases = new Set(
+    titlePhrases.filter(
+      (phrase) =>
+        !/\s/u.test(phrase) &&
+        measureAt(minimumTitleFontSize, phrase) > leftColumnWidth,
+    ),
+  )
+  const widestOtherPhraseAt = (fontSize: number) =>
+    Math.max(
+      0,
+      ...titlePhrases
+        .filter((phrase) => !overwidePhrases.has(phrase))
+        .map((phrase) => measureAt(fontSize, phrase)),
+    )
   const layoutAt = (fontSize: number) =>
     layoutOgTitle(post.data.title, leftColumnWidth, (text) => {
-      const measuredWidth = titleWidths.get(text)
-      return measuredWidth === undefined
-        ? Number.POSITIVE_INFINITY
-        : (measuredWidth * fontSize) / titleMeasurementFontSize
+      return measureAt(fontSize, text)
     })
   const measureColumnHeight = async (
     fontSize: number,
@@ -380,7 +400,11 @@ const fitTitleFontSize = async (post: OgImagePost, fonts: Fonts) => {
 
   for (const fontSize of titleFontSizes) {
     const layout = layoutAt(fontSize)
-    if (layout.widestUnbreakableWidth > leftColumnWidth) continue
+    const widestPhrase =
+      overwidePhrases.size === 0
+        ? layout.widestUnbreakableWidth
+        : widestOtherPhraseAt(fontSize)
+    if (widestPhrase > leftColumnWidth) continue
     if (
       (await measureColumnHeight(fontSize, layout.lines)) <= graphicArea.height
     ) {
