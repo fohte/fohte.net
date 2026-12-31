@@ -230,26 +230,27 @@ const relatedPostsData = await (async () => {
   @media (min-width: 768px) {
     .article-head--graphic {
       grid-template-columns: minmax(0, 1fr) 180px;
+      grid-template-rows: 1fr auto auto auto 1fr;
       column-gap: 32px;
     }
 
     .article-head--graphic > .article-head__prompt {
       grid-column: 1;
-      grid-row: 1;
+      grid-row: 2;
     }
 
     .article-head--graphic > .article-head__meta {
       grid-column: 1;
-      grid-row: 2;
+      grid-row: 3;
     }
 
     .article-head--graphic > .article-head__title {
-      grid-row: 3;
+      grid-row: 4;
     }
 
     .article-head--graphic > .article-head__graphic {
       grid-column: 2;
-      grid-row: 1 / 4;
+      grid-row: 1 / 6;
     }
   }
 </style>
