@@ -35,8 +35,8 @@ date: "2030-07-11"
 
 See [the example](https://example.invalid/?a=one\\&b=two).
 
-| 項目 | 説明 |
-| --- | --- |
+| 項目 | 説明    |
+| -- | ----- |
 | 架空 | 日本語の表 |
 `
 
