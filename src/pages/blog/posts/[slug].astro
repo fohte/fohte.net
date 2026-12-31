@@ -1,6 +1,5 @@
 ---
 import { getCollection, getEntry, render } from 'astro:content'
-import { format } from 'date-fns'
 
 import BaseLayout from '#layouts/BaseLayout.astro'
 import PostFooterProfile from '#components/astro/PostFooterProfile.astro'
@@ -8,6 +7,7 @@ import RelatedPosts from '#components/astro/RelatedPosts.astro'
 import ShareButtons from '#components/astro/ShareButtons.astro'
 import Tag from '#components/astro/Tag.astro'
 import TocList from '#components/astro/TocList.astro'
+import { formatPostDate } from '#lib/format-post-date'
 import { mdxComponents } from '#components/mdx/index.tsx'
 
 export async function getStaticPaths() {
@@ -20,7 +20,7 @@ export async function getStaticPaths() {
 
 const { post } = Astro.props
 const { Content, headings } = await render(post)
-const formattedDate = format(post.data.date, 'yyyy-MM-dd')
+const formattedDate = formatPostDate(post.data.date)
 const tocHeadings = headings.filter(
   (h) => h.depth <= 3 && h.slug !== 'footnote-label',
 )
