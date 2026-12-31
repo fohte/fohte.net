@@ -1,6 +1,6 @@
 ---
 import type { CollectionEntry } from 'astro:content'
-import { format } from 'date-fns'
+import { formatPostDate } from '#lib/format-post-date'
 import Tag from './Tag.astro'
 
 interface Props {
@@ -32,7 +32,7 @@ const { posts, activeTag } = Astro.props
             class="text-muted-foreground block font-[family-name:var(--font-mono-ui)] text-[11px]"
             datetime={post.data.date.toISOString()}
           >
-            {format(post.data.date, 'yyyy-MM-dd')}
+            {formatPostDate(post.data.date)}
           </time>
           <h2 class="text-foreground text-base font-semibold">
             {post.data.title}
