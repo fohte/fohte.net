@@ -1,0 +1,76 @@
+---
+import type { PhoneTocEntry } from '#lib/phone-toc'
+
+interface Props {
+  headings: PhoneTocEntry[]
+  variant?: 'top' | 'reading'
+}
+
+const { headings, variant = 'top' } = Astro.props
+---
+
+<ul
+  class:list={[
+    'phone-toc-list',
+    variant === 'reading' && 'phone-toc-list--reading',
+  ]}
+>
+  {
+    headings.map((heading) => (
+      <li class={`phone-toc-list__item phone-toc-list__item--${heading.level}`}>
+        <a
+          href={`#${heading.slug}`}
+          class="phone-toc-list__link"
+          data-phone-toc-link={variant === 'reading' ? '' : undefined}
+          data-mark={variant === 'reading' ? (heading.mark ?? '') : undefined}
+        >
+          {heading.text}
+        </a>
+      </li>
+    ))
+  }
+</ul>
+
+<style>
+  .phone-toc-list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .phone-toc-list__link {
+    display: block;
+    min-height: 28px;
+    box-sizing: border-box;
+    padding: 4px 0;
+    color: var(--muted-foreground-strong);
+    font-family: var(--font-mono-ui);
+    font-size: 13px;
+    line-height: 20px;
+    text-decoration: none;
+    transition: color 150ms ease;
+  }
+
+  .phone-toc-list__link:hover,
+  .phone-toc-list--reading .phone-toc-list__link[aria-current='location'] {
+    color: var(--primary);
+  }
+
+  .phone-toc-list__item--2 .phone-toc-list__link {
+    padding-left: 16px;
+    background: linear-gradient(
+        var(--muted-foreground),
+        var(--muted-foreground)
+      )
+      3px 0 / 1px 100% no-repeat;
+  }
+
+  .phone-toc-list__item--3 .phone-toc-list__link {
+    padding-left: 32px;
+    background:
+      linear-gradient(var(--muted-foreground), var(--muted-foreground)) 3px 0 /
+        1px 100% no-repeat,
+      linear-gradient(var(--muted-foreground), var(--muted-foreground)) 19px 0 /
+        1px 100% no-repeat;
+  }
+</style>

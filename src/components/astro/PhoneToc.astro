@@ -1,5 +1,6 @@
 ---
 import type { PhoneTocEntry } from '#lib/phone-toc'
+import PhoneTocList from '#components/astro/PhoneTocList.astro'
 
 interface Props {
   headings: PhoneTocEntry[]
@@ -26,20 +27,7 @@ const { headings } = Astro.props
       </svg>
     </summary>
     <nav aria-label="目次" class="phone-toc__nav">
-      <ul class="phone-toc__list">
-        {
-          headings.map((heading) => (
-            <li class={`phone-toc__item phone-toc__item--${heading.level}`}>
-              <a
-                href={`#${heading.slug}`}
-                class="phone-toc__link text-muted-foreground-strong hover:text-primary font-[family-name:var(--font-mono-ui)] text-[13px] no-underline transition-colors"
-              >
-                {heading.text}
-              </a>
-            </li>
-          ))
-        }
-      </ul>
+      <PhoneTocList headings={headings} />
     </nav>
   </details>
 </div>
@@ -71,37 +59,5 @@ const { headings } = Astro.props
 
   .phone-toc__nav {
     padding: 0 16px 12px;
-  }
-
-  .phone-toc__list {
-    margin: 0;
-    padding: 0;
-    list-style: none;
-  }
-
-  .phone-toc__link {
-    display: block;
-    min-height: 28px;
-    box-sizing: border-box;
-    padding: 4px 0;
-    line-height: 20px;
-  }
-
-  .phone-toc__item--2 .phone-toc__link {
-    padding-left: 16px;
-    background: linear-gradient(
-        var(--muted-foreground),
-        var(--muted-foreground)
-      )
-      3px 0 / 1px 100% no-repeat;
-  }
-
-  .phone-toc__item--3 .phone-toc__link {
-    padding-left: 32px;
-    background:
-      linear-gradient(var(--muted-foreground), var(--muted-foreground)) 3px 0 /
-        1px 100% no-repeat,
-      linear-gradient(var(--muted-foreground), var(--muted-foreground)) 19px 0 /
-        1px 100% no-repeat;
   }
 </style>

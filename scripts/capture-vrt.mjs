@@ -242,6 +242,25 @@ async function captureScreenshots() {
             ),
             animations: 'disabled',
           })
+
+          await page.locator('[data-phone-toc-link][href="#topic-07a"]').click()
+          await page.waitForFunction(() => {
+            const nav = document.querySelector('[data-phone-toc-nav]')
+            const toggle = document.querySelector('[data-phone-toc-toggle]')
+            return (
+              nav instanceof HTMLElement &&
+              nav.hidden &&
+              toggle?.getAttribute('aria-expanded') === 'false' &&
+              window.location.hash === '#topic-07a'
+            )
+          })
+          await page.waitForFunction(() => {
+            const target = document.getElementById('topic-07a')
+            return (
+              target != null &&
+              Math.abs(target.getBoundingClientRect().top - 56) < 1
+            )
+          })
         }
       }
 
