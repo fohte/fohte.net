@@ -51,6 +51,56 @@ const writeRaster = async (
   await pipeline.toFile(join(graphicDirectory, filename))
 }
 
+const writeEmptyGraphic = async (filename: string) => {
+  await sharp({
+    create: {
+      width: 1,
+      height: 1,
+      channels: 4,
+      background: { r: 0, g: 0, b: 0, alpha: 0 },
+    },
+  })
+    .png()
+    .toFile(join(graphicDirectory, filename))
+}
+
+const titleGlyphStartDistance = async (png: Buffer) => {
+  const { data, info } = await sharp(png)
+    .extract({ left: 80, top: 280, width: 520, height: 200 })
+    .removeAlpha()
+    .raw()
+    .toBuffer({ resolveWithObject: true })
+
+  for (let y = 0; y < info.height; y += 1) {
+    const intervals: Array<[number, number]> = []
+    let start: number | undefined
+
+    for (let x = 0; x < info.width; x += 1) {
+      const offset = (y * info.width + x) * info.channels
+      const visible =
+        (data[offset] ?? 0) > 200 &&
+        (data[offset + 1] ?? 0) > 200 &&
+        (data[offset + 2] ?? 0) > 200
+
+      if (visible && start === undefined) start = x
+      if (!visible && start !== undefined) {
+        intervals.push([start, x - 1])
+        start = undefined
+      }
+    }
+
+    if (start !== undefined) intervals.push([start, info.width - 1])
+    if (
+      intervals.length === 2 &&
+      intervals.every(([left, right]) => right - left >= 16)
+    ) {
+      return (intervals[1]?.[0] ?? 0) - (intervals[0]?.[0] ?? 0)
+    }
+  }
+
+  return undefined
+}
+
 const greenBounds = async (png: Buffer) => {
   const { data, info } = await sharp(png)
     .raw()
@@ -200,6 +250,104 @@ const columnSummary = async (empty: Buffer, filled: Buffer) => {
 }
 
 describe('renderOgImage', () => {
+  it('renders the graphic title space at 0.227em', async () => {
+    const filename = 'clear.png'
+    await writeEmptyGraphic(filename)
+
+    const result = await render({
+      id: 'sample-post',
+      data: { title: 'A A', ogImageGraphic: filename },
+    })
+
+    if ('error' in result) throw new Error(result.error)
+
+    // At 56px, the A advance (0.6em) plus the space (0.227em) is 46.312px, rounded to 46px.
+    expect(await titleGlyphStartDistance(result)).toEqual(46)
+  })
+
+  it('fits a title on one line when the space uses 0.227em', async () => {
+    const filename = 'clear.png'
+    await writeEmptyGraphic(filename)
+
+    // This title measures 516.7px with a 0.227em space and 537.6px with a 0.6em space at 56px,
+    // so shortening it could make both widths fit within the 520px column.
+    const natural = await render({
+      id: 'sample-post',
+      data: {
+        title: 'ABCDEFGHIJKLMN O',
+        ogImageGraphic: filename,
+      },
+    })
+    const explicit = await render({
+      id: 'sample-post',
+      data: {
+        title: 'ABCDEFGHIJKLMN\nO',
+        ogImageGraphic: filename,
+      },
+    })
+
+    if ('error' in natural) throw new Error(natural.error)
+    if ('error' in explicit) throw new Error(explicit.error)
+
+    expect(natural.equals(explicit)).toEqual(false)
+  })
+
+  it('normalizes repeated spaces and NBSP in graphic titles', async () => {
+    const filename = 'clear.png'
+    await writeEmptyGraphic(filename)
+
+    const normalized = await render({
+      id: 'sample-post',
+      data: { title: 'Small Tools for Robots', ogImageGraphic: filename },
+    })
+    const repeatedSpaces = await render({
+      id: 'sample-post',
+      data: { title: 'Small  Tools  for  Robots', ogImageGraphic: filename },
+    })
+    const nonBreakingSpaces = await render({
+      id: 'sample-post',
+      data: {
+        title: 'Small\u00a0Tools\u00a0for\u00a0Robots',
+        ogImageGraphic: filename,
+      },
+    })
+
+    if ('error' in normalized) throw new Error(normalized.error)
+    if ('error' in repeatedSpaces) throw new Error(repeatedSpaces.error)
+    if ('error' in nonBreakingSpaces) throw new Error(nonBreakingSpaces.error)
+
+    expect(
+      outputDifferences(normalized, repeatedSpaces, nonBreakingSpaces),
+    ).toEqual([true, true])
+  })
+
+  it('preserves explicit line breaks when normalizing graphic title spaces', async () => {
+    const filename = 'clear.png'
+    await writeEmptyGraphic(filename)
+
+    const normalized = await render({
+      id: 'sample-post',
+      data: { title: 'A \nB', ogImageGraphic: filename },
+    })
+    const repeatedSpaces = await render({
+      id: 'sample-post',
+      data: { title: 'A  \nB', ogImageGraphic: filename },
+    })
+    const singleLine = await render({
+      id: 'sample-post',
+      data: { title: 'A B', ogImageGraphic: filename },
+    })
+
+    if ('error' in normalized) throw new Error(normalized.error)
+    if ('error' in repeatedSpaces) throw new Error(repeatedSpaces.error)
+    if ('error' in singleLine) throw new Error(singleLine.error)
+
+    expect(outputDifferences(repeatedSpaces, normalized, singleLine)).toEqual([
+      true,
+      false,
+    ])
+  })
+
   it('keeps the 1200x630 PNG output when no graphic is specified', async () => {
     const result = await render({
       id: 'sample-post',
@@ -390,16 +538,7 @@ describe('renderOgImage', () => {
     },
   ])('keeps a $name inside the left column', async (fixture) => {
     const filename = 'clear.png'
-    await sharp({
-      create: {
-        width: 1,
-        height: 1,
-        channels: 4,
-        background: { r: 0, g: 0, b: 0, alpha: 0 },
-      },
-    })
-      .png()
-      .toFile(join(graphicDirectory, filename))
+    await writeEmptyGraphic(filename)
 
     const empty = await render({
       id: 'sample-post',
@@ -421,16 +560,7 @@ describe('renderOgImage', () => {
 
   it('draws the title and tags in the graphic layout', async () => {
     const filename = 'clear.png'
-    await sharp({
-      create: {
-        width: 1,
-        height: 1,
-        channels: 4,
-        background: { r: 0, g: 0, b: 0, alpha: 0 },
-      },
-    })
-      .png()
-      .toFile(join(graphicDirectory, filename))
+    await writeEmptyGraphic(filename)
 
     const empty = await render({
       id: 'sample-post',
@@ -457,16 +587,7 @@ describe('renderOgImage', () => {
 
   it('renders Japanese phrases as explicit line breaks', async () => {
     const filename = 'clear.png'
-    await sharp({
-      create: {
-        width: 1,
-        height: 1,
-        channels: 4,
-        background: { r: 0, g: 0, b: 0, alpha: 0 },
-      },
-    })
-      .png()
-      .toFile(join(graphicDirectory, filename))
+    await writeEmptyGraphic(filename)
 
     const wrapped = await render({
       id: 'sample-post',

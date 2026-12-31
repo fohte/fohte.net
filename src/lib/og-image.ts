@@ -1,19 +1,16 @@
-import { readFile } from 'node:fs/promises'
-import { createRequire } from 'node:module'
-
 import { okAsync, ResultAsync } from 'neverthrow'
 import { createElement, type ReactElement } from 'react'
 import satori from 'satori'
 import sharp from 'sharp'
 
 import { BoundaryError } from '#errors'
+import { loadOgImageFonts } from '#lib/og-image-fonts'
 import { loadOgImageGraphic, type OgImageGraphic } from '#lib/og-image-graphic'
-import { getTitleMeasurementTexts, layoutOgTitle } from '#lib/og-title-wrap'
-
-const require = createRequire(import.meta.url)
-
-const resolvePackageFile = (pkg: string, file: string) =>
-  require.resolve(`${pkg}/files/${file}`)
+import {
+  getTitleMeasurementTexts,
+  layoutOgTitle,
+  normalizeOgTitleSpaces,
+} from '#lib/og-title-wrap'
 
 const frame = { width: 1200, height: 630 }
 const graphicArea = { left: 640, top: 80, width: 480, height: 470 }
@@ -21,6 +18,9 @@ const leftColumnWidth = 520
 const leftColumnWidthPx = `${String(leftColumnWidth)}px`
 const minimumTitleFontSize = 24
 const titleMeasurementFontSize = 56
+// "Noto Sans JP Space" is the Cyrillic subset: its space is 0.227em and it has no Latin,
+// digit, or Japanese glyphs, so listing it first narrows only the spaces.
+const graphicTitleFontFamily = 'Noto Sans JP Space, IBM Plex Mono, Noto Sans JP'
 const titleFontSizes = [
   titleMeasurementFontSize,
   48,
@@ -40,63 +40,7 @@ type OgImagePost = {
 
 class OgImageBuildError extends BoundaryError {}
 
-type Fonts = Awaited<ReturnType<typeof loadFonts>>
-
-const loadFonts = async () => {
-  const [mono400, mono700, jp400, jp700] = await Promise.all([
-    readFile(
-      resolvePackageFile(
-        '@fontsource/ibm-plex-mono',
-        'ibm-plex-mono-latin-400-normal.woff',
-      ),
-    ),
-    readFile(
-      resolvePackageFile(
-        '@fontsource/ibm-plex-mono',
-        'ibm-plex-mono-latin-700-normal.woff',
-      ),
-    ),
-    readFile(
-      resolvePackageFile(
-        '@fontsource/noto-sans-jp',
-        'noto-sans-jp-japanese-400-normal.woff',
-      ),
-    ),
-    readFile(
-      resolvePackageFile(
-        '@fontsource/noto-sans-jp',
-        'noto-sans-jp-japanese-700-normal.woff',
-      ),
-    ),
-  ])
-
-  return [
-    {
-      name: 'IBM Plex Mono',
-      data: mono400,
-      weight: 400 as const,
-      style: 'normal' as const,
-    },
-    {
-      name: 'IBM Plex Mono',
-      data: mono700,
-      weight: 700 as const,
-      style: 'normal' as const,
-    },
-    {
-      name: 'Noto Sans JP',
-      data: jp400,
-      weight: 400 as const,
-      style: 'normal' as const,
-    },
-    {
-      name: 'Noto Sans JP',
-      data: jp700,
-      weight: 700 as const,
-      style: 'normal' as const,
-    },
-  ]
-}
+type Fonts = Awaited<ReturnType<typeof loadOgImageFonts>>
 
 export const failOgImageBuild = (cause: Error): never => {
   // eslint-disable-next-line no-restricted-syntax -- Astro fails static generation only when an error is thrown.
@@ -211,7 +155,12 @@ const tags = (post: OgImagePost, maxWidth?: string) =>
 
 const contentColumn = (
   post: OgImagePost,
-  layout: { titleFontSize: number; titleText?: string; width?: number },
+  layout: {
+    titleFontSize: number
+    titleText?: string
+    titleFontFamily?: string
+    width?: number
+  },
 ) => {
   const h = createElement
   const width =
@@ -227,6 +176,9 @@ const contentColumn = (
           fontSize: `${String(layout.titleFontSize)}px`,
           fontWeight: 700,
           color: '#FAFAFA',
+          ...(layout.titleFontFamily === undefined
+            ? {}
+            : { fontFamily: layout.titleFontFamily }),
           lineHeight: 1.2,
           ...(layout.titleText === undefined
             ? { overflow: 'hidden' as const, textOverflow: 'ellipsis' }
@@ -300,6 +252,7 @@ const graphicColumn = (
     ...contentColumn(post, {
       titleFontSize: fontSize,
       titleText: titleLines.join('\n'),
+      titleFontFamily: graphicTitleFontFamily,
       width: leftColumnWidth,
     }),
   )
@@ -323,7 +276,7 @@ const measureTitleWidths = async (texts: string[], fonts: Fonts) => {
           display: 'flex',
           flexDirection: 'row' as const,
           width: '10000px',
-          fontFamily: 'IBM Plex Mono, Noto Sans JP',
+          fontFamily: graphicTitleFontFamily,
           fontSize: `${String(titleMeasurementFontSize)}px`,
           fontWeight: 700,
           lineHeight: 1.2,
@@ -358,12 +311,13 @@ const measureTitleWidths = async (texts: string[], fonts: Fonts) => {
 }
 
 const fitTitleFontSize = async (post: OgImagePost, fonts: Fonts) => {
+  const title = normalizeOgTitleSpaces(post.data.title)
   const titleWidths = await measureTitleWidths(
-    getTitleMeasurementTexts(post.data.title),
+    getTitleMeasurementTexts(title),
     fonts,
   )
   const layoutAt = (fontSize: number) =>
-    layoutOgTitle(post.data.title, leftColumnWidth, (text) => {
+    layoutOgTitle(title, leftColumnWidth, (text) => {
       const measuredWidth = titleWidths.get(text)
       return measuredWidth === undefined
         ? Number.POSITIVE_INFINITY
@@ -464,7 +418,7 @@ export const renderOgImage = (
 
   return graphicResult.andThen((graphic) =>
     ResultAsync.fromPromise(
-      loadFonts().then(async (fonts) => {
+      loadOgImageFonts().then(async (fonts) => {
         return graphic
           ? await renderGraphicPng(post, fonts, graphic)
           : await sharp(Buffer.from(await renderGenericSvg(post, fonts)))
