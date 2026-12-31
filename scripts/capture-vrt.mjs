@@ -273,11 +273,11 @@ async function captureScreenshots() {
 
           await page.locator('[data-phone-toc-toggle]').click()
           await waitForReadingMenu(true)
-          await page.locator('[data-phone-toc-link][href="#topic-07a"]').click()
+          await page.locator('[data-phone-toc-link][href="#topic-02a"]').click()
           await waitForReadingMenu(false)
           await page.waitForFunction(() => {
-            if (window.location.hash !== '#topic-07a') return false
-            const target = document.getElementById('topic-07a')
+            if (window.location.hash !== '#topic-02a') return false
+            const target = document.getElementById('topic-02a')
             return (
               target != null &&
               Math.abs(target.getBoundingClientRect().top - 56) < 1
