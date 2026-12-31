@@ -13,8 +13,9 @@ import {
 } from '#lib/og-title-wrap'
 
 const frame = { width: 1200, height: 630 }
-const graphicArea = { left: 640, top: 80, width: 480, height: 470 }
-const leftColumnWidth = 520
+const titleArea = { left: 80, top: 80, width: 600, height: 470 }
+const graphicArea = { left: 720, top: 115, width: 400, height: 400 }
+const leftColumnWidth = titleArea.width
 const leftColumnWidthPx = `${String(leftColumnWidth)}px`
 const minimumTitleFontSize = 24
 const titleMeasurementFontSize = 56
@@ -338,7 +339,7 @@ const fitTitleFontSize = async (post: OgImagePost, fonts: Fonts) => {
     const layout = layoutAt(fontSize)
     if (
       layout.widestUnbreakableWidth <= leftColumnWidth &&
-      (await measureColumnHeight(fontSize, layout.lines)) <= graphicArea.height
+      (await measureColumnHeight(fontSize, layout.lines)) <= titleArea.height
     ) {
       return { fontSize, titleLines: layout.lines }
     }
@@ -359,10 +360,10 @@ const renderGraphicSvg = async (post: OgImagePost, fonts: Fonts) => {
       {
         style: {
           position: 'absolute' as const,
-          top: `${String(graphicArea.top)}px`,
-          left: '80px',
+          top: `${String(titleArea.top)}px`,
+          left: `${String(titleArea.left)}px`,
           width: leftColumnWidthPx,
-          height: `${String(graphicArea.height)}px`,
+          height: `${String(titleArea.height)}px`,
           display: 'flex',
           flexDirection: 'column' as const,
           justifyContent: 'center',

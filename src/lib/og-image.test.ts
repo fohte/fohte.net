@@ -138,8 +138,8 @@ const rawRegion = (
 ) => sharp(png).extract({ left, top, width, height }).raw().toBuffer()
 
 const leftColumnChanged = async (first: Buffer, second: Buffer) =>
-  !(await rawRegion(first, 80, 80, 520, 470)).equals(
-    await rawRegion(second, 80, 80, 520, 470),
+  !(await rawRegion(first, 80, 80, 600, 470)).equals(
+    await rawRegion(second, 80, 80, 600, 470),
   )
 
 const outputDifferences = (base: Buffer, first: Buffer, second: Buffer) => [
@@ -179,17 +179,20 @@ const graphicGeometry = async (
   const bounds = await greenBounds(png)
   const imageWidth = bounds.right - bounds.left + 1
   const imageHeight = bounds.bottom - bounds.top + 1
+  const scale = Math.min(400 / sourceWidth, 400 / sourceHeight)
+  const fittedWidth = Math.round(sourceWidth * scale)
+  const fittedHeight = Math.round(sourceHeight * scale)
+  const left = 720 + Math.floor((400 - fittedWidth) / 2)
+  const top = 115 + Math.floor((400 - fittedHeight) / 2)
   return [
     metadata.width,
     metadata.height,
     Math.abs(imageWidth / imageHeight / (sourceWidth / sourceHeight) - 1) <
       0.03,
-    Math.abs((bounds.left + bounds.right) / 2 - 880) <= 1 &&
-      Math.abs((bounds.top + bounds.bottom) / 2 - 315) <= 1,
-    bounds.left >= 640 &&
-      bounds.right < 1120 &&
-      bounds.top >= 80 &&
-      bounds.bottom < 550,
+    bounds.left === left &&
+      bounds.top === top &&
+      bounds.right === left + fittedWidth - 1 &&
+      bounds.bottom === top + fittedHeight - 1,
   ]
 }
 
@@ -205,8 +208,8 @@ const svgGeometry = async (png: Buffer) => {
 }
 
 const transparencySummary = async (composited: Buffer, plain: Buffer) => {
-  const transparentPixel = await readPixel(composited, 704, 315)
-  const plainTransparentArea = await readPixel(plain, 704, 315)
+  const transparentPixel = await readPixel(composited, 720, 315)
+  const plainTransparentArea = await readPixel(plain, 720, 315)
   const translucentPixel = await readPixel(composited, 1000, 315)
   const backgroundPixel = await readPixel(plain, 1000, 315)
   return [
@@ -218,10 +221,10 @@ const transparencySummary = async (composited: Buffer, plain: Buffer) => {
 }
 
 const columnSummary = async (empty: Buffer, filled: Buffer) => {
-  const emptyOutsideColumn = await rawRegion(empty, 600, 80, 520, 470)
-  const filledOutsideColumn = await rawRegion(filled, 600, 80, 520, 470)
+  const emptyOutsideColumn = await rawRegion(empty, 680, 80, 520, 470)
+  const filledOutsideColumn = await rawRegion(filled, 680, 80, 520, 470)
   const { data, info } = await sharp(filled)
-    .extract({ left: 80, top: 20, width: 520, height: 610 })
+    .extract({ left: 80, top: 20, width: 600, height: 610 })
     .raw()
     .toBuffer({ resolveWithObject: true })
   let minY = 630
@@ -269,19 +272,18 @@ describe('renderOgImage', () => {
     const filename = 'clear.png'
     await writeEmptyGraphic(filename)
 
-    // This title measures 516.7px with a 0.227em space and 537.6px with a 0.6em space at 56px,
-    // so shortening it could make both widths fit within the 520px column.
+    // This title measures 583.9px with a 0.227em space and 604.8px with a 0.6em space at 56px.
     const natural = await render({
       id: 'sample-post',
       data: {
-        title: 'ABCDEFGHIJKLMN O',
+        title: 'ABCDEFGHIJKLMNOP O',
         ogImageGraphic: filename,
       },
     })
     const explicit = await render({
       id: 'sample-post',
       data: {
-        title: 'ABCDEFGHIJKLMN\nO',
+        title: 'ABCDEFGHIJKLMNOP\nO',
         ogImageGraphic: filename,
       },
     })
@@ -421,7 +423,7 @@ describe('renderOgImage', () => {
 
       if ('error' in result) throw new Error(result.error)
 
-      const expected = [1200, 630, true, true, true]
+      const expected = [1200, 630, true, true]
       expect(
         await graphicGeometry(result, fixture.width, fixture.height),
       ).toEqual(expected)
@@ -453,7 +455,6 @@ describe('renderOgImage', () => {
       630,
       true,
       true,
-      true,
     ])
   })
 
@@ -469,7 +470,7 @@ describe('renderOgImage', () => {
 
     if ('error' in result) throw new Error(result.error)
 
-    expect(await svgGeometry(result)).toEqual([2, 880, 315])
+    expect(await svgGeometry(result)).toEqual([2, 920, 315])
   })
 
   it('preserves transparent pixels while compositing a translucent raster graphic', async () => {
