@@ -261,35 +261,24 @@ async function captureScreenshots() {
             )
           })
 
-          await page.locator('[data-footnote-ref]').click()
-          await page.waitForFunction(() => {
-            const reference = document.querySelector('[data-footnote-ref]')
-            const href = reference?.getAttribute('href')
-            const target = href ? document.querySelector(href) : null
-            return (
-              href != null &&
-              window.location.hash === href &&
-              target instanceof HTMLElement &&
-              getComputedStyle(target).scrollMarginTop === '56px' &&
-              target.getBoundingClientRect().top >= 40
-            )
-          })
-
-          await page.locator('[data-footnote-backref]').click()
-          await page.waitForFunction(() => {
-            const backReference = document.querySelector(
-              '[data-footnote-backref]',
-            )
-            const href = backReference?.getAttribute('href')
-            const target = href ? document.querySelector(href) : null
-            return (
-              href != null &&
-              window.location.hash === href &&
-              target instanceof HTMLElement &&
-              getComputedStyle(target).scrollMarginTop === '56px' &&
-              target.getBoundingClientRect().top >= 40
-            )
-          })
+          for (const selector of [
+            '[data-footnote-ref]',
+            '[data-footnote-backref]',
+          ]) {
+            await page.locator(selector).click()
+            await page.waitForFunction((linkSelector) => {
+              const link = document.querySelector(linkSelector)
+              const href = link?.getAttribute('href')
+              const target = href ? document.querySelector(href) : null
+              return (
+                href != null &&
+                window.location.hash === href &&
+                target instanceof HTMLElement &&
+                getComputedStyle(target).scrollMarginTop === '56px' &&
+                target.getBoundingClientRect().top >= 40
+              )
+            }, selector)
+          }
         }
       }
 

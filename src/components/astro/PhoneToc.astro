@@ -33,6 +33,12 @@ const { headings } = Astro.props
 </div>
 
 <style>
+  @media (max-width: 1023px) and (prefers-reduced-motion: no-preference) {
+    :global(html) {
+      scroll-behavior: smooth;
+    }
+  }
+
   .phone-toc__summary {
     display: flex;
     min-height: 44px;
