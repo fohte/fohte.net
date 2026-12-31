@@ -21,6 +21,7 @@ const leftColumnWidth = 520
 const leftColumnWidthPx = `${String(leftColumnWidth)}px`
 const minimumTitleFontSize = 24
 const titleMeasurementFontSize = 56
+const graphicTitleFontFamily = 'Noto Sans JP Space, IBM Plex Mono, Noto Sans JP'
 const titleFontSizes = [
   titleMeasurementFontSize,
   48,
@@ -320,7 +321,7 @@ const graphicColumn = (
     ...contentColumn(post, {
       titleFontSize: fontSize,
       titleText: titleLines.join('\n'),
-      titleFontFamily: 'Noto Sans JP Space, IBM Plex Mono, Noto Sans JP',
+      titleFontFamily: graphicTitleFontFamily,
       width: leftColumnWidth,
     }),
   )
@@ -344,7 +345,7 @@ const measureTitleWidths = async (texts: string[], fonts: Fonts) => {
           display: 'flex',
           flexDirection: 'row' as const,
           width: '10000px',
-          fontFamily: 'Noto Sans JP Space, IBM Plex Mono, Noto Sans JP',
+          fontFamily: graphicTitleFontFamily,
           fontSize: `${String(titleMeasurementFontSize)}px`,
           fontWeight: 700,
           lineHeight: 1.2,

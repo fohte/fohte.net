@@ -479,16 +479,7 @@ describe('renderOgImage', () => {
     },
   ])('keeps a $name inside the left column', async (fixture) => {
     const filename = 'clear.png'
-    await sharp({
-      create: {
-        width: 1,
-        height: 1,
-        channels: 4,
-        background: { r: 0, g: 0, b: 0, alpha: 0 },
-      },
-    })
-      .png()
-      .toFile(join(graphicDirectory, filename))
+    await writeEmptyGraphic(filename)
 
     const empty = await render({
       id: 'sample-post',
@@ -510,16 +501,7 @@ describe('renderOgImage', () => {
 
   it('draws the title and tags in the graphic layout', async () => {
     const filename = 'clear.png'
-    await sharp({
-      create: {
-        width: 1,
-        height: 1,
-        channels: 4,
-        background: { r: 0, g: 0, b: 0, alpha: 0 },
-      },
-    })
-      .png()
-      .toFile(join(graphicDirectory, filename))
+    await writeEmptyGraphic(filename)
 
     const empty = await render({
       id: 'sample-post',
@@ -546,16 +528,7 @@ describe('renderOgImage', () => {
 
   it('renders Japanese phrases as explicit line breaks', async () => {
     const filename = 'clear.png'
-    await sharp({
-      create: {
-        width: 1,
-        height: 1,
-        channels: 4,
-        background: { r: 0, g: 0, b: 0, alpha: 0 },
-      },
-    })
-      .png()
-      .toFile(join(graphicDirectory, filename))
+    await writeEmptyGraphic(filename)
 
     const wrapped = await render({
       id: 'sample-post',
