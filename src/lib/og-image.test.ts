@@ -292,6 +292,62 @@ describe('renderOgImage', () => {
     expect(natural.equals(explicit)).toEqual(false)
   })
 
+  it('normalizes repeated spaces and NBSP in graphic titles', async () => {
+    const filename = 'clear.png'
+    await writeEmptyGraphic(filename)
+
+    const normalized = await render({
+      id: 'sample-post',
+      data: { title: 'Small Tools for Robots', ogImageGraphic: filename },
+    })
+    const repeatedSpaces = await render({
+      id: 'sample-post',
+      data: { title: 'Small  Tools  for  Robots', ogImageGraphic: filename },
+    })
+    const nonBreakingSpaces = await render({
+      id: 'sample-post',
+      data: {
+        title: 'Small\u00a0Tools\u00a0for\u00a0Robots',
+        ogImageGraphic: filename,
+      },
+    })
+
+    if ('error' in normalized) throw new Error(normalized.error)
+    if ('error' in repeatedSpaces) throw new Error(repeatedSpaces.error)
+    if ('error' in nonBreakingSpaces) throw new Error(nonBreakingSpaces.error)
+
+    expect(
+      outputDifferences(normalized, repeatedSpaces, nonBreakingSpaces),
+    ).toEqual([true, true])
+  })
+
+  it('preserves explicit line breaks when normalizing graphic title spaces', async () => {
+    const filename = 'clear.png'
+    await writeEmptyGraphic(filename)
+
+    const normalized = await render({
+      id: 'sample-post',
+      data: { title: 'A \nB', ogImageGraphic: filename },
+    })
+    const repeatedSpaces = await render({
+      id: 'sample-post',
+      data: { title: 'A  \nB', ogImageGraphic: filename },
+    })
+    const singleLine = await render({
+      id: 'sample-post',
+      data: { title: 'A B', ogImageGraphic: filename },
+    })
+
+    if ('error' in normalized) throw new Error(normalized.error)
+    if ('error' in repeatedSpaces) throw new Error(repeatedSpaces.error)
+    if ('error' in singleLine) throw new Error(singleLine.error)
+
+    expect(outputDifferences(repeatedSpaces, normalized, singleLine)).toEqual([
+      true,
+      false,
+    ])
+  })
+
   it('keeps the 1200x630 PNG output when no graphic is specified', async () => {
     const result = await render({
       id: 'sample-post',

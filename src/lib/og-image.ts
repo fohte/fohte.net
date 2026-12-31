@@ -24,6 +24,8 @@ const titleMeasurementFontSize = 56
 // "Noto Sans JP Space" is the Cyrillic subset: its space is 0.227em and it has no Latin,
 // digit, or Japanese glyphs, so listing it first narrows only the spaces.
 const graphicTitleFontFamily = 'Noto Sans JP Space, IBM Plex Mono, Noto Sans JP'
+const normalizeGraphicTitleSpaces = (title: string) =>
+  title.replace(/[ \u00a0]+/gu, ' ')
 const titleFontSizes = [
   titleMeasurementFontSize,
   48,
@@ -382,12 +384,13 @@ const measureTitleWidths = async (texts: string[], fonts: Fonts) => {
 }
 
 const fitTitleFontSize = async (post: OgImagePost, fonts: Fonts) => {
+  const title = normalizeGraphicTitleSpaces(post.data.title)
   const titleWidths = await measureTitleWidths(
-    getTitleMeasurementTexts(post.data.title),
+    getTitleMeasurementTexts(title),
     fonts,
   )
   const layoutAt = (fontSize: number) =>
-    layoutOgTitle(post.data.title, leftColumnWidth, (text) => {
+    layoutOgTitle(title, leftColumnWidth, (text) => {
       const measuredWidth = titleWidths.get(text)
       return measuredWidth === undefined
         ? Number.POSITIVE_INFINITY
