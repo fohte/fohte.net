@@ -2,6 +2,7 @@
 import { getCollection, getEntry, render } from 'astro:content'
 
 import BaseLayout from '#layouts/BaseLayout.astro'
+import OgImageGraphic from '#components/astro/OgImageGraphic.astro'
 import PostFooterProfile from '#components/astro/PostFooterProfile.astro'
 import RelatedPosts from '#components/astro/RelatedPosts.astro'
 import ShareButtons from '#components/astro/ShareButtons.astro'
@@ -77,13 +78,19 @@ const relatedPostsData = await (async () => {
     <!-- Article Area -->
     <article class="flex max-w-[780px] min-w-0 flex-1 flex-col gap-8">
       <!-- Post Header -->
-      <header class="flex flex-col gap-3">
+      <header
+        class:list={[
+          post.data.ogImageGraphic
+            ? 'article-head--graphic'
+            : 'flex flex-col gap-3',
+        ]}
+      >
         <span
-          class="text-muted-foreground-strong font-[family-name:var(--font-mono-ui)] text-[13px]"
+          class="article-head__prompt text-muted-foreground-strong font-[family-name:var(--font-mono-ui)] text-[13px]"
         >
           $ cat ~/posts/{post.id}.mdx
         </span>
-        <div class="flex items-center gap-3">
+        <div class="article-head__meta flex items-center gap-3">
           <time
             class="text-muted-foreground font-[family-name:var(--font-mono-ui)] text-xs"
             datetime={post.data.date.toISOString()}
@@ -100,9 +107,21 @@ const relatedPostsData = await (async () => {
             )
           }
         </div>
-        <h1 class="text-2xl leading-tight font-bold md:text-3xl">
+        <h1
+          class="article-head__title text-2xl leading-tight font-bold md:text-3xl"
+        >
           {post.data.title}
         </h1>
+        {
+          post.data.ogImageGraphic && (
+            <div class="article-head__graphic">
+              <OgImageGraphic
+                filename={post.data.ogImageGraphic}
+                class="block h-auto w-full"
+              />
+            </div>
+          )
+        }
       </header>
 
       <!-- TOC for SP (collapsible, above article) -->
@@ -173,6 +192,73 @@ const relatedPostsData = await (async () => {
     }
   </div>
 </BaseLayout>
+
+<style>
+  .article-head--graphic {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 64px;
+    grid-template-rows: auto auto auto;
+    column-gap: 16px;
+    row-gap: 12px;
+  }
+
+  .article-head--graphic > .article-head__prompt,
+  .article-head--graphic > .article-head__meta {
+    grid-column: 1 / -1;
+  }
+
+  .article-head--graphic > .article-head__prompt {
+    grid-row: 1;
+  }
+
+  .article-head--graphic > .article-head__meta {
+    grid-row: 2;
+  }
+
+  .article-head--graphic > .article-head__title {
+    grid-column: 1;
+    grid-row: 3;
+    align-self: center;
+  }
+
+  .article-head--graphic > .article-head__graphic {
+    grid-column: 2;
+    grid-row: 3;
+    align-self: center;
+  }
+
+  .article-head__graphic img {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+
+  @media (min-width: 768px) {
+    .article-head--graphic {
+      grid-template-columns: minmax(0, 1fr) 180px;
+      column-gap: 32px;
+    }
+
+    .article-head--graphic > .article-head__prompt {
+      grid-column: 1;
+      grid-row: 1;
+    }
+
+    .article-head--graphic > .article-head__meta {
+      grid-column: 1;
+      grid-row: 2;
+    }
+
+    .article-head--graphic > .article-head__title {
+      grid-row: 3;
+    }
+
+    .article-head--graphic > .article-head__graphic {
+      grid-column: 2;
+      grid-row: 1 / 4;
+    }
+  }
+</style>
 
 <script>
   if (document.querySelector('.twitter-tweet')) {
