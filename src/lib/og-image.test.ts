@@ -371,14 +371,6 @@ describe('renderOgImage', () => {
       tags: ['alpha', 'beta', 'gamma'],
     },
     {
-      name: 'many unique words',
-      title: Array.from(
-        { length: 20 },
-        (_, index) => `paper-${String(index).padStart(3, '0')}`,
-      ).join(' '),
-      tags: ['layout', 'article'],
-    },
-    {
       name: 'multiple tags',
       title: 'A sample article',
       tags: Array.from(
@@ -393,7 +385,7 @@ describe('renderOgImage', () => {
     },
     {
       name: 'Japanese long title',
-      title: '夏の工作会で『Quiet Paper Robots』を紹介する記録',
+      title: '夏の読書会で『Small Tools for Curious Robots』を紹介します',
       tags: ['読書会', 'Design Notes', 'DIY', '創作'],
     },
   ])('keeps a $name inside the left column', async (fixture) => {

@@ -366,23 +366,6 @@ const fitTitleFontSize = async (post: OgImagePost, fonts: Fonts) => {
       ? Number.POSITIVE_INFINITY
       : (measuredWidth * fontSize) / titleMeasurementFontSize
   }
-  const titlePhrases = Array.from(
-    new Set(titleMeasurementTexts.map((text) => text.trimStart())),
-  )
-  const overwidePhrases = new Set(
-    titlePhrases.filter(
-      (phrase) =>
-        !/\s/u.test(phrase) &&
-        measureAt(minimumTitleFontSize, phrase) > leftColumnWidth,
-    ),
-  )
-  const widestOtherPhraseAt = (fontSize: number) =>
-    Math.max(
-      0,
-      ...titlePhrases
-        .filter((phrase) => !overwidePhrases.has(phrase))
-        .map((phrase) => measureAt(fontSize, phrase)),
-    )
   const layoutAt = (fontSize: number) =>
     layoutOgTitle(post.data.title, leftColumnWidth, (text) => {
       return measureAt(fontSize, text)
@@ -400,22 +383,17 @@ const fitTitleFontSize = async (post: OgImagePost, fonts: Fonts) => {
 
   for (const fontSize of titleFontSizes) {
     const layout = layoutAt(fontSize)
-    const widestPhrase =
-      overwidePhrases.size === 0
-        ? layout.widestUnbreakableWidth
-        : widestOtherPhraseAt(fontSize)
-    if (widestPhrase > leftColumnWidth) continue
     if (
+      layout.widestUnbreakableWidth <= leftColumnWidth &&
       (await measureColumnHeight(fontSize, layout.lines)) <= graphicArea.height
     ) {
       return { fontSize, titleLines: layout.lines }
     }
   }
 
-  const minimumLayout = layoutAt(minimumTitleFontSize)
   return {
     fontSize: minimumTitleFontSize,
-    titleLines: minimumLayout.lines,
+    titleLines: layoutAt(minimumTitleFontSize).lines,
   }
 }
 

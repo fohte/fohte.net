@@ -48,14 +48,8 @@ export const layoutOgTitle = (
     const lineStartWidth = measureWidth(phraseAtLineStart)
     widestUnbreakableWidth = Math.max(widestUnbreakableWidth, lineStartWidth)
 
-    if (line !== '' && lineWidth + phraseWidth > maxWidth) {
-      lines.push(line.trimEnd())
-      line = phraseAtLineStart
-      lineWidth = lineStartWidth
-      continue
-    }
-
-    if (line === '') {
+    if (line === '' || lineWidth + phraseWidth > maxWidth) {
+      if (line !== '') lines.push(line)
       line = phraseAtLineStart
       lineWidth = lineStartWidth
     } else {
@@ -64,7 +58,7 @@ export const layoutOgTitle = (
     }
   }
 
-  if (line !== '' || lines.length === 0) lines.push(line.trimEnd())
+  if (line !== '' || lines.length === 0) lines.push(line)
 
   return { lines, widestUnbreakableWidth }
 }
