@@ -1,0 +1,277 @@
+---
+import type { PhoneTocEntry } from '#lib/phone-toc'
+import PhoneTocList from '#components/astro/PhoneTocList.astro'
+
+interface Props {
+  headings: PhoneTocEntry[]
+}
+
+const { headings } = Astro.props
+---
+
+<div class="phone-toc-reading lg:hidden" data-phone-toc-reading hidden>
+  <button
+    class="phone-toc-reading__toggle"
+    type="button"
+    aria-expanded="false"
+    aria-controls="phone-toc-reading-list"
+    aria-label="目次を開く"
+    data-phone-toc-toggle
+  >
+    <span class="phone-toc-reading__title">
+      <span
+        class="phone-toc-reading__mark"
+        data-phone-toc-mark
+        aria-hidden="true"
+        hidden></span>
+      <span data-phone-toc-title></span>
+    </span>
+    <span class="phone-toc-reading__count" data-phone-toc-count></span>
+    <svg
+      class="phone-toc-reading__chevron text-primary"
+      viewBox="0 0 16 16"
+      fill="none"
+      stroke="currentColor"
+      stroke-width="1.5"
+      aria-hidden="true"
+    >
+      <path d="m3 5.5 5 5 5-5"></path>
+    </svg>
+  </button>
+  <button
+    class="phone-toc-reading__shade"
+    type="button"
+    aria-label="目次を閉じる"
+    data-phone-toc-shade
+    hidden></button>
+  <nav
+    class="phone-toc-reading__nav"
+    id="phone-toc-reading-list"
+    aria-label="目次"
+    data-phone-toc-nav
+    hidden
+  >
+    <PhoneTocList variant="reading" headings={headings} />
+  </nav>
+</div>
+
+<script>
+  import { findCurrentPhoneTocIndex } from '#lib/phone-toc'
+
+  const toc = document.querySelector<HTMLElement>('[data-phone-toc-reading]')
+  if (toc) {
+    const toggle = toc.querySelector<HTMLButtonElement>(
+      '[data-phone-toc-toggle]',
+    )
+    const shade = toc.querySelector<HTMLButtonElement>('[data-phone-toc-shade]')
+    const nav = toc.querySelector<HTMLElement>('[data-phone-toc-nav]')
+    const title = toc.querySelector<HTMLElement>('[data-phone-toc-title]')
+    const mark = toc.querySelector<HTMLElement>('[data-phone-toc-mark]')
+    const count = toc.querySelector<HTMLElement>('[data-phone-toc-count]')
+    const links = Array.from(
+      toc.querySelectorAll<HTMLAnchorElement>('[data-phone-toc-link]'),
+    )
+    const headings = links
+      .map((link) =>
+        document.getElementById(decodeURIComponent(link.hash.slice(1))),
+      )
+      .filter(
+        (heading): heading is HTMLElement => heading instanceof HTMLElement,
+      )
+
+    if (
+      toggle &&
+      shade &&
+      nav &&
+      title &&
+      mark &&
+      count &&
+      headings.length > 0
+    ) {
+      let currentIndex = -1
+
+      const scrollActiveLinkIntoView = () => {
+        const activeLink = links[currentIndex]
+        if (!activeLink) return
+
+        const linkTop = activeLink.offsetTop
+        nav.scrollTop = Math.max(
+          0,
+          linkTop - (nav.clientHeight - activeLink.offsetHeight) / 2,
+        )
+      }
+
+      const setOpen = (open: boolean) => {
+        toggle.setAttribute('aria-expanded', String(open))
+        shade.hidden = !open
+        nav.hidden = !open
+        if (open) requestAnimationFrame(scrollActiveLinkIntoView)
+      }
+
+      const updateCurrentHeading = () => {
+        const nextIndex = findCurrentPhoneTocIndex(
+          headings.map((heading) => heading.getBoundingClientRect().top),
+        )
+        if (nextIndex === currentIndex) return
+        currentIndex = nextIndex
+        if (currentIndex < 0) setOpen(false)
+        toc.hidden = currentIndex < 0
+        if (currentIndex < 0) return
+
+        const activeLink = links[currentIndex]
+        title.textContent = activeLink.textContent?.trim() ?? ''
+        const activeMark = activeLink.dataset.mark ?? ''
+        mark.textContent = activeMark
+        mark.hidden = activeMark === ''
+        count.textContent = `${currentIndex + 1}/${headings.length}`
+        toggle.setAttribute(
+          'aria-label',
+          `目次: ${title.textContent} (${currentIndex + 1}/${headings.length})`,
+        )
+
+        links.forEach((link, index) => {
+          if (index === currentIndex)
+            link.setAttribute('aria-current', 'location')
+          else link.removeAttribute('aria-current')
+        })
+
+        if (!nav.hidden) requestAnimationFrame(scrollActiveLinkIntoView)
+      }
+
+      toggle.addEventListener('click', () => {
+        setOpen(toggle.getAttribute('aria-expanded') !== 'true')
+      })
+      shade.addEventListener('click', () => setOpen(false))
+      links.forEach((link) => {
+        link.addEventListener('click', (event) => {
+          if (
+            event.button !== 0 ||
+            event.metaKey ||
+            event.ctrlKey ||
+            event.shiftKey ||
+            event.altKey
+          ) {
+            return
+          }
+
+          setOpen(false)
+        })
+      })
+      window.addEventListener('scroll', updateCurrentHeading, { passive: true })
+      window.addEventListener('resize', updateCurrentHeading)
+      updateCurrentHeading()
+    }
+  }
+</script>
+
+<style>
+  .phone-toc-reading {
+    position: sticky;
+    top: 0;
+    z-index: 20;
+    height: 0;
+  }
+
+  .phone-toc-reading__toggle {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    width: 100%;
+    height: 40px;
+    align-items: center;
+    gap: 12px;
+    box-sizing: border-box;
+    border: 1px solid var(--border);
+    border-right: 0;
+    border-left: 0;
+    padding: 0 20px;
+    background: var(--card);
+    color: var(--foreground);
+    text-align: left;
+    font-family: var(--font-mono-ui);
+    font-size: 13px;
+    line-height: 20px;
+    cursor: pointer;
+  }
+
+  .phone-toc-reading__title {
+    display: block;
+    min-width: 0;
+    flex: 1;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .phone-toc-reading__mark {
+    flex: none;
+    margin-right: 8px;
+    color: var(--primary);
+    font-size: 12px;
+    font-weight: 700;
+  }
+
+  .phone-toc-reading__count {
+    flex: none;
+    color: var(--muted-foreground-strong);
+    font-size: 12px;
+  }
+
+  .phone-toc-reading__chevron {
+    width: 16px;
+    height: 16px;
+    flex: none;
+  }
+
+  .phone-toc-reading__shade {
+    position: fixed;
+    z-index: 0;
+    inset: 40px 0 0;
+    border: 0;
+    background: rgb(0 0 0 / 60%);
+    cursor: pointer;
+  }
+
+  .phone-toc-reading__toggle[aria-expanded='true'] .phone-toc-reading__chevron {
+    transform: rotate(180deg);
+  }
+
+  .phone-toc-reading__nav {
+    position: absolute;
+    z-index: 1;
+    top: 40px;
+    right: 0;
+    left: 0;
+    max-height: min(560px, calc(100dvh - 80px));
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    box-sizing: border-box;
+    border-bottom: 1px solid var(--border);
+    padding: 4px 20px 12px;
+    background: var(--card);
+  }
+
+  @media (min-width: 768px) {
+    .phone-toc-reading__toggle {
+      padding-right: 80px;
+      padding-left: 80px;
+    }
+
+    .phone-toc-reading__nav {
+      padding-right: 80px;
+      padding-left: 80px;
+    }
+  }
+
+  @media (max-width: 1023px) {
+    :global(.article-body h1[id]),
+    :global(.article-body h2[id]),
+    :global(.article-body h3[id]),
+    :global(.article-body h4[id]),
+    :global(.article-body [data-footnote-ref]),
+    :global(.article-body [data-footnotes] li[id]),
+    :global(.article-body .footnotes li[id]) {
+      scroll-margin-top: 56px;
+    }
+  }
+</style>

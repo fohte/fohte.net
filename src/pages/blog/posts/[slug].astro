@@ -3,6 +3,8 @@ import { getCollection, getEntry, render } from 'astro:content'
 
 import BaseLayout from '#layouts/BaseLayout.astro'
 import OgImageGraphic from '#components/astro/OgImageGraphic.astro'
+import PhoneToc from '#components/astro/PhoneToc.astro'
+import PhoneTocReadingBar from '#components/astro/PhoneTocReadingBar.astro'
 import PostFooterProfile from '#components/astro/PostFooterProfile.astro'
 import RelatedPosts from '#components/astro/RelatedPosts.astro'
 import ShareButtons from '#components/astro/ShareButtons.astro'
@@ -11,6 +13,7 @@ import TocList from '#components/astro/TocList.astro'
 import { formatPostDate } from '#lib/format-post-date'
 import { failOgImageBuild } from '#lib/og-image'
 import { getOgImageGraphicUrl } from '#lib/og-image-graphic'
+import { normalizePhoneTocHeadings } from '#lib/phone-toc'
 import { mdxComponents } from '#components/mdx/index.tsx'
 
 export async function getStaticPaths() {
@@ -27,6 +30,7 @@ const formattedDate = formatPostDate(post.data.date)
 const tocHeadings = headings.filter(
   (h) => h.depth <= 3 && h.slug !== 'footnote-label',
 )
+const phoneTocHeadings = normalizePhoneTocHeadings(tocHeadings)
 const ogImage =
   post.data.ogImageGraphic !== undefined
     ? await getOgImageGraphicUrl(post.id, post.data.ogImageGraphic).match(
@@ -72,6 +76,11 @@ const relatedPostsData = await (async () => {
   ogImage={ogImage}
   fediverseCreator="@fohte@social.fohte.net"
 >
+  {
+    phoneTocHeadings.length > 0 && (
+      <PhoneTocReadingBar headings={phoneTocHeadings} />
+    )
+  }
   <div
     class="mx-auto flex max-w-[1280px] gap-10 px-5 py-10 md:px-20 md:py-[60px]"
   >
@@ -125,20 +134,7 @@ const relatedPostsData = await (async () => {
       </header>
 
       <!-- TOC for SP (collapsible, above article) -->
-      {
-        tocHeadings.length > 0 && (
-          <div class="border-border bg-card border p-4 lg:hidden">
-            <details>
-              <summary class="text-muted-foreground cursor-pointer font-[family-name:var(--font-mono-ui)] text-[11px]">
-                // table of contents
-              </summary>
-              <nav class="mt-3">
-                <TocList headings={tocHeadings} />
-              </nav>
-            </details>
-          </div>
-        )
-      }
+      {phoneTocHeadings.length > 0 && <PhoneToc headings={phoneTocHeadings} />}
 
       {
         post.data.imagePath && (
