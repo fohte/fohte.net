@@ -10,6 +10,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 
 import { renderOgImage } from '#lib/og-image'
 import { getOgImageGraphicUrl } from '#lib/og-image-graphic'
+import { layoutOgTitle } from '#lib/og-title-wrap'
 
 type OgImagePost = Parameters<typeof renderOgImage>[0]
 
@@ -120,6 +121,19 @@ const pngGeometry = async (png: Buffer) => {
   return [metadata.width, metadata.height]
 }
 
+const estimateTitleWidth = (text: string) =>
+  Array.from(text).reduce((width, character) => {
+    if (/\s/u.test(character)) return width + 15
+    if (
+      /\p{Script=Hiragana}|\p{Script=Katakana}|\p{Script=Han}/u.test(character)
+    ) {
+      return width + 56
+    }
+    if (/\p{Number}/u.test(character)) return width + 34
+    if (/\p{Script=Latin}/u.test(character)) return width + 31
+    return width + 28
+  }, 0)
+
 const graphicGeometry = async (
   png: Buffer,
   sourceWidth: number,
@@ -200,6 +214,39 @@ const columnSummary = async (empty: Buffer, filled: Buffer) => {
 }
 
 describe('renderOgImage', () => {
+  it('wraps Japanese, English, and mixed titles at phrase boundaries', () => {
+    const cases = [
+      layoutOgTitle('はじめての小型潜水艦づくり', 520, estimateTitleWidth),
+      layoutOgTitle(
+        '小さく組み立てて長く使う木工の工夫',
+        520,
+        estimateTitleWidth,
+      ),
+      layoutOgTitle(
+        'A Pocket Guide to Quiet Paper Airplanes',
+        520,
+        estimateTitleWidth,
+      ),
+      layoutOgTitle('AI の記録から始める小さな工作机', 520, estimateTitleWidth),
+      layoutOgTitle('2030 年の小さな木製船を作る', 520, estimateTitleWidth),
+      layoutOgTitle('z'.repeat(48), 520, estimateTitleWidth),
+      layoutOgTitle('A short title   ', 520, estimateTitleWidth),
+    ].map(({ lines, widestUnbreakableWidth }) => [
+      lines,
+      (widestUnbreakableWidth * 24) / 56 > 520,
+    ])
+
+    expect(cases).toEqual([
+      [['はじめての', '小型潜水艦づくり'], false],
+      [['小さく組み立てて', '長く使う木工の工夫'], false],
+      [['A Pocket Guide to', 'Quiet Paper', 'Airplanes'], false],
+      [['AI\u00a0の記録から', '始める小さな工作机'], false],
+      [['2030\u00a0年の小さな', '木製船を作る'], false],
+      [['z'.repeat(48)], true],
+      [['A short title'], false],
+    ])
+  })
+
   it('keeps the 1200x630 PNG output when no graphic is specified', async () => {
     const result = await render({
       id: 'sample-post',
@@ -385,7 +432,7 @@ describe('renderOgImage', () => {
     },
     {
       name: 'Japanese long title',
-      title: '夏の読書会で『Small Tools for Curious Robots』を紹介します',
+      title: '架空の工作室で小さな木製ロボットを組み立てる記録',
       tags: ['読書会', 'Design Notes', 'DIY', '創作'],
     },
   ])('keeps a $name inside the left column', async (fixture) => {
