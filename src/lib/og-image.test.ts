@@ -64,6 +64,11 @@ const writeEmptyGraphic = async (filename: string) => {
     .toFile(join(graphicDirectory, filename))
 }
 
+const isWhitePixel = (data: Buffer, offset: number) =>
+  (data[offset] ?? 0) > 200 &&
+  (data[offset + 1] ?? 0) > 200 &&
+  (data[offset + 2] ?? 0) > 200
+
 const titleGlyphStartDistance = async (png: Buffer) => {
   const { data, info } = await sharp(png)
     .extract({ left: 80, top: 280, width: 520, height: 200 })
@@ -77,10 +82,7 @@ const titleGlyphStartDistance = async (png: Buffer) => {
 
     for (let x = 0; x < info.width; x += 1) {
       const offset = (y * info.width + x) * info.channels
-      const visible =
-        (data[offset] ?? 0) > 200 &&
-        (data[offset + 1] ?? 0) > 200 &&
-        (data[offset + 2] ?? 0) > 200
+      const visible = isWhitePixel(data, offset)
 
       if (visible && start === undefined) start = x
       if (!visible && start !== undefined) {
@@ -99,6 +101,27 @@ const titleGlyphStartDistance = async (png: Buffer) => {
   }
 
   return undefined
+}
+
+const titleUsesLargeFontSize = async (png: Buffer) => {
+  const { data, info } = await sharp(png)
+    .extract({ left: 300, top: 180, width: 380, height: 300 })
+    .removeAlpha()
+    .raw()
+    .toBuffer({ resolveWithObject: true })
+  let rightmostPixel = -1
+
+  for (let y = 0; y < info.height; y += 1) {
+    for (let x = 0; x < info.width; x += 1) {
+      const offset = (y * info.width + x) * info.channels
+      const visible = isWhitePixel(data, offset)
+
+      if (visible) rightmostPixel = Math.max(rightmostPixel, x + 300)
+    }
+  }
+
+  // x=600 separates the right edges at 48px (about x=570) and 56px (about x=650).
+  return rightmostPixel > 600
 }
 
 const greenBounds = async (png: Buffer) => {
@@ -138,8 +161,8 @@ const rawRegion = (
 ) => sharp(png).extract({ left, top, width, height }).raw().toBuffer()
 
 const leftColumnChanged = async (first: Buffer, second: Buffer) =>
-  !(await rawRegion(first, 80, 80, 520, 470)).equals(
-    await rawRegion(second, 80, 80, 520, 470),
+  !(await rawRegion(first, 80, 80, 600, 470)).equals(
+    await rawRegion(second, 80, 80, 600, 470),
   )
 
 const outputDifferences = (base: Buffer, first: Buffer, second: Buffer) => [
@@ -179,17 +202,20 @@ const graphicGeometry = async (
   const bounds = await greenBounds(png)
   const imageWidth = bounds.right - bounds.left + 1
   const imageHeight = bounds.bottom - bounds.top + 1
+  const scale = Math.min(400 / sourceWidth, 400 / sourceHeight)
+  const fittedWidth = Math.round(sourceWidth * scale)
+  const fittedHeight = Math.round(sourceHeight * scale)
+  const left = 720 + Math.floor((400 - fittedWidth) / 2)
+  const top = 115 + Math.floor((400 - fittedHeight) / 2)
   return [
     metadata.width,
     metadata.height,
     Math.abs(imageWidth / imageHeight / (sourceWidth / sourceHeight) - 1) <
       0.03,
-    Math.abs((bounds.left + bounds.right) / 2 - 880) <= 1 &&
-      Math.abs((bounds.top + bounds.bottom) / 2 - 315) <= 1,
-    bounds.left >= 640 &&
-      bounds.right < 1120 &&
-      bounds.top >= 80 &&
-      bounds.bottom < 550,
+    bounds.left === left &&
+      bounds.top === top &&
+      bounds.right === left + fittedWidth - 1 &&
+      bounds.bottom === top + fittedHeight - 1,
   ]
 }
 
@@ -205,8 +231,8 @@ const svgGeometry = async (png: Buffer) => {
 }
 
 const transparencySummary = async (composited: Buffer, plain: Buffer) => {
-  const transparentPixel = await readPixel(composited, 704, 315)
-  const plainTransparentArea = await readPixel(plain, 704, 315)
+  const transparentPixel = await readPixel(composited, 720, 315)
+  const plainTransparentArea = await readPixel(plain, 720, 315)
   const translucentPixel = await readPixel(composited, 1000, 315)
   const backgroundPixel = await readPixel(plain, 1000, 315)
   return [
@@ -218,10 +244,10 @@ const transparencySummary = async (composited: Buffer, plain: Buffer) => {
 }
 
 const columnSummary = async (empty: Buffer, filled: Buffer) => {
-  const emptyOutsideColumn = await rawRegion(empty, 600, 80, 520, 470)
-  const filledOutsideColumn = await rawRegion(filled, 600, 80, 520, 470)
+  const emptyOutsideColumn = await rawRegion(empty, 680, 80, 520, 470)
+  const filledOutsideColumn = await rawRegion(filled, 680, 80, 520, 470)
   const { data, info } = await sharp(filled)
-    .extract({ left: 80, top: 20, width: 520, height: 610 })
+    .extract({ left: 80, top: 20, width: 600, height: 610 })
     .raw()
     .toBuffer({ resolveWithObject: true })
   let minY = 630
@@ -265,23 +291,23 @@ describe('renderOgImage', () => {
     expect(await titleGlyphStartDistance(result)).toEqual(46)
   })
 
-  it('fits a title on one line when the space uses 0.227em', async () => {
+  it('fits a title on one line at 600px with a 0.227em space', async () => {
     const filename = 'clear.png'
     await writeEmptyGraphic(filename)
 
-    // This title measures 516.7px with a 0.227em space and 537.6px with a 0.6em space at 56px,
-    // so shortening it could make both widths fit within the 520px column.
+    // At 56px, this title fits the 600px column with a 0.227em space (583.9px) but not with
+    // a 0.6em space (604.8px); each word also fits a narrower column on its own line.
     const natural = await render({
       id: 'sample-post',
       data: {
-        title: 'ABCDEFGHIJKLMN O',
+        title: 'ABCDEFGH IJKLMNOPQ',
         ogImageGraphic: filename,
       },
     })
     const explicit = await render({
       id: 'sample-post',
       data: {
-        title: 'ABCDEFGHIJKLMN\nO',
+        title: 'ABCDEFGH\nIJKLMNOPQ',
         ogImageGraphic: filename,
       },
     })
@@ -290,6 +316,20 @@ describe('renderOgImage', () => {
     if ('error' in explicit) throw new Error(explicit.error)
 
     expect(natural.equals(explicit)).toEqual(false)
+  })
+
+  it('uses the 56px title size when 17 letters fit the 600px column', async () => {
+    const filename = 'clear.png'
+    await writeEmptyGraphic(filename)
+
+    const result = await render({
+      id: 'sample-post',
+      data: { title: 'ABCDEFGHIJKLMNOPQ', ogImageGraphic: filename },
+    })
+
+    if ('error' in result) throw new Error(result.error)
+
+    expect(await titleUsesLargeFontSize(result)).toEqual(true)
   })
 
   it('normalizes repeated spaces and NBSP in graphic titles', async () => {
@@ -421,7 +461,7 @@ describe('renderOgImage', () => {
 
       if ('error' in result) throw new Error(result.error)
 
-      const expected = [1200, 630, true, true, true]
+      const expected = [1200, 630, true, true]
       expect(
         await graphicGeometry(result, fixture.width, fixture.height),
       ).toEqual(expected)
@@ -453,7 +493,6 @@ describe('renderOgImage', () => {
       630,
       true,
       true,
-      true,
     ])
   })
 
@@ -469,7 +508,7 @@ describe('renderOgImage', () => {
 
     if ('error' in result) throw new Error(result.error)
 
-    expect(await svgGeometry(result)).toEqual([2, 880, 315])
+    expect(await svgGeometry(result)).toEqual([2, 920, 315])
   })
 
   it('preserves transparent pixels while compositing a translucent raster graphic', async () => {
