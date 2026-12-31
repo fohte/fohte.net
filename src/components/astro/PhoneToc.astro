@@ -1,0 +1,68 @@
+---
+import type { PhoneTocEntry } from '#lib/phone-toc'
+import PhoneTocList from '#components/astro/PhoneTocList.astro'
+
+interface Props {
+  headings: PhoneTocEntry[]
+}
+
+const { headings } = Astro.props
+---
+
+<div class="phone-toc border-border bg-card border lg:hidden">
+  <details open>
+    <summary
+      class="phone-toc__summary text-muted-foreground cursor-pointer font-[family-name:var(--font-mono-ui)] text-[11px]"
+    >
+      <span>// table of contents</span>
+      <svg
+        class="phone-toc__chevron text-primary"
+        viewBox="0 0 16 16"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="1.5"
+        aria-hidden="true"
+      >
+        <path d="m3 5.5 5 5 5-5"></path>
+      </svg>
+    </summary>
+    <nav aria-label="目次" class="phone-toc__nav">
+      <PhoneTocList headings={headings} />
+    </nav>
+  </details>
+</div>
+
+<style>
+  @media (max-width: 1023px) and (prefers-reduced-motion: no-preference) {
+    :global(html) {
+      scroll-behavior: smooth;
+    }
+  }
+
+  .phone-toc__summary {
+    display: flex;
+    min-height: 44px;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 16px;
+    list-style: none;
+  }
+
+  .phone-toc__summary::-webkit-details-marker {
+    display: none;
+  }
+
+  .phone-toc__chevron {
+    width: 16px;
+    height: 16px;
+    flex: none;
+  }
+
+  details[open] .phone-toc__chevron {
+    transform: rotate(180deg);
+  }
+
+  .phone-toc__nav {
+    padding: 0 16px 12px;
+  }
+</style>

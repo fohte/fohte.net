@@ -2,6 +2,9 @@ import { loadDefaultJapaneseParser } from 'budoux'
 
 const parser = loadDefaultJapaneseParser()
 
+export const normalizeOgTitleSpaces = (title: string) =>
+  title.replace(/[ \u00a0]+/gu, ' ')
+
 const keepsWhitespace = (previous: string, next: string) =>
   /\p{Number}$/u.test(previous) ||
   /^\s+[\p{Number}\p{Script=Hiragana}]/u.test(next)
