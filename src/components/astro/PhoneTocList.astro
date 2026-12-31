@@ -14,6 +14,7 @@ const { headings, variant = 'top' } = Astro.props
     'phone-toc-list',
     variant === 'reading' && 'phone-toc-list--reading',
   ]}
+  data-phone-toc-list={variant}
 >
   {
     headings.map((heading) => (
@@ -30,6 +31,45 @@ const { headings, variant = 'top' } = Astro.props
     ))
   }
 </ul>
+
+<script>
+  const topList = document.querySelector<HTMLElement>(
+    '[data-phone-toc-list="top"]',
+  )
+  if (topList) {
+    topList
+      .querySelectorAll<HTMLAnchorElement>('a[href^="#"]')
+      .forEach((link) => {
+        link.addEventListener('click', (event) => {
+          if (
+            window.innerWidth >= 1024 ||
+            event.button !== 0 ||
+            event.metaKey ||
+            event.ctrlKey ||
+            event.shiftKey ||
+            event.altKey
+          ) {
+            return
+          }
+
+          const target = document.getElementById(
+            decodeURIComponent(link.hash.slice(1)),
+          )
+          if (!target) return
+
+          event.preventDefault()
+          window.history.pushState(null, '', link.hash)
+          window.scrollBy({
+            top: target.getBoundingClientRect().top - 56,
+            behavior: window.matchMedia('(prefers-reduced-motion: reduce)')
+              .matches
+              ? 'instant'
+              : 'smooth',
+          })
+        })
+      })
+  }
+</script>
 
 <style>
   .phone-toc-list {
@@ -49,6 +89,10 @@ const { headings, variant = 'top' } = Astro.props
     line-height: 20px;
     text-decoration: none;
     transition: color 150ms ease;
+  }
+
+  .phone-toc-list__item--1 .phone-toc-list__link {
+    color: var(--foreground);
   }
 
   .phone-toc-list__link:hover,

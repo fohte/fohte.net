@@ -22,7 +22,8 @@ const { headings } = Astro.props
       <span
         class="phone-toc-reading__mark"
         data-phone-toc-mark
-        aria-hidden="true"></span>
+        aria-hidden="true"
+        hidden></span>
       <span data-phone-toc-title></span>
     </span>
     <span class="phone-toc-reading__count" data-phone-toc-count></span>
@@ -119,7 +120,9 @@ const { headings } = Astro.props
 
         const activeLink = links[currentIndex]
         title.textContent = activeLink.textContent?.trim() ?? ''
-        mark.textContent = activeLink.dataset.mark ?? ''
+        const activeMark = activeLink.dataset.mark ?? ''
+        mark.textContent = activeMark
+        mark.hidden = activeMark === ''
         count.textContent = `${currentIndex + 1}/${headings.length}`
         toggle.setAttribute(
           'aria-label',
@@ -200,13 +203,13 @@ const { headings } = Astro.props
     font-family: var(--font-mono-ui);
     font-size: 13px;
     line-height: 20px;
+    cursor: pointer;
   }
 
   .phone-toc-reading__title {
-    display: flex;
+    display: block;
     min-width: 0;
     flex: 1;
-    align-items: baseline;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -238,6 +241,11 @@ const { headings } = Astro.props
     inset: 40px 0 0;
     border: 0;
     background: rgb(0 0 0 / 60%);
+    cursor: pointer;
+  }
+
+  .phone-toc-reading__toggle[aria-expanded='true'] .phone-toc-reading__chevron {
+    transform: rotate(180deg);
   }
 
   .phone-toc-reading__nav {
@@ -272,7 +280,9 @@ const { headings } = Astro.props
     :global(.article-body h2[id]),
     :global(.article-body h3[id]),
     :global(.article-body h4[id]),
-    :global(.article-body [id*='fn-']) {
+    :global(.article-body [data-footnote-ref]),
+    :global(.article-body [data-footnotes] li[id]),
+    :global(.article-body .footnotes li[id]) {
       scroll-margin-top: 56px;
     }
   }

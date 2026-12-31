@@ -191,21 +191,20 @@ async function captureScreenshots() {
         })
 
         if (entry.name === 'article-phone-toc' && viewport.name === 'mobile') {
-          await page.evaluate(() => {
-            const target = document.getElementById('topic-07a')
-            if (!target) return
-            window.scrollTo({
-              top: window.scrollY + target.getBoundingClientRect().top - 100,
-              behavior: 'instant',
-            })
-          })
+          await page
+            .locator('[data-phone-toc-list="top"] a[href="#topic-07a"]')
+            .click()
           await page.waitForFunction(() => {
             const toc = document.querySelector('[data-phone-toc-reading]')
+            const target = document.getElementById('topic-07a')
             return (
               toc instanceof HTMLElement &&
               !toc.hidden &&
               toc.querySelector('[data-phone-toc-title]')?.textContent ===
-                'Topic 07A'
+                'Topic 07A' &&
+              window.location.hash === '#topic-07a' &&
+              target != null &&
+              Math.abs(target.getBoundingClientRect().top - 56) < 1
             )
           })
           await page.screenshot({
@@ -259,6 +258,36 @@ async function captureScreenshots() {
             return (
               target != null &&
               Math.abs(target.getBoundingClientRect().top - 56) < 1
+            )
+          })
+
+          await page.locator('[data-footnote-ref]').click()
+          await page.waitForFunction(() => {
+            const reference = document.querySelector('[data-footnote-ref]')
+            const href = reference?.getAttribute('href')
+            const target = href ? document.querySelector(href) : null
+            return (
+              href != null &&
+              window.location.hash === href &&
+              target instanceof HTMLElement &&
+              getComputedStyle(target).scrollMarginTop === '56px' &&
+              target.getBoundingClientRect().top >= 40
+            )
+          })
+
+          await page.locator('[data-footnote-backref]').click()
+          await page.waitForFunction(() => {
+            const backReference = document.querySelector(
+              '[data-footnote-backref]',
+            )
+            const href = backReference?.getAttribute('href')
+            const target = href ? document.querySelector(href) : null
+            return (
+              href != null &&
+              window.location.hash === href &&
+              target instanceof HTMLElement &&
+              getComputedStyle(target).scrollMarginTop === '56px' &&
+              target.getBoundingClientRect().top >= 40
             )
           })
         }
