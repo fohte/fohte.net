@@ -8,11 +8,9 @@ import { join } from 'node:path'
 import sharp from 'sharp'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 
-import {
-  getOgImageGraphicUrl,
-  type OgImagePost,
-  renderOgImage,
-} from '#lib/og-image'
+import { getOgImageGraphicUrl, renderOgImage } from '#lib/og-image'
+
+type OgImagePost = Parameters<typeof renderOgImage>[0]
 
 let graphicDirectory: string
 
@@ -87,6 +85,25 @@ const rawRegion = (
   width: number,
   height: number,
 ) => sharp(png).extract({ left, top, width, height }).raw().toBuffer()
+
+const leftColumnChanged = async (first: Buffer, second: Buffer) =>
+  !(await rawRegion(first, 80, 80, 520, 470)).equals(
+    await rawRegion(second, 80, 80, 520, 470),
+  )
+
+const outputDifferences = (base: Buffer, first: Buffer, second: Buffer) => [
+  base.equals(first),
+  base.equals(second),
+]
+
+const leftColumnDifferences = async (
+  base: Buffer,
+  first: Buffer,
+  second: Buffer,
+) => [
+  await leftColumnChanged(base, first),
+  await leftColumnChanged(base, second),
+]
 
 const readPixel = async (png: Buffer, x: number, y: number) => {
   const { data, info } = await sharp(png)
@@ -199,6 +216,30 @@ describe('renderOgImage', () => {
     ])
   })
 
+  it('draws the title and tags when no graphic is specified', async () => {
+    const blank = await render({
+      id: 'sample-post',
+      data: { title: '' },
+    })
+    const titled = await render({
+      id: 'sample-post',
+      data: { title: 'A sample article' },
+    })
+    const tagged = await render({
+      id: 'sample-post',
+      data: { title: '', tags: ['sample'] },
+    })
+
+    if ('error' in blank) throw new Error(blank.error)
+    if ('error' in titled) throw new Error(titled.error)
+    if ('error' in tagged) throw new Error(tagged.error)
+
+    expect(outputDifferences(blank.png, titled.png, tagged.png)).toEqual([
+      false,
+      false,
+    ])
+  })
+
   it.each([
     {
       name: 'portrait PNG',
@@ -260,6 +301,40 @@ describe('renderOgImage', () => {
       ).toEqual(expected)
     },
   )
+
+  it('auto-orients an EXIF-rotated raster before resizing it', async () => {
+    const filename = 'oriented.jpeg'
+    await sharp({
+      create: {
+        width: 160,
+        height: 80,
+        channels: 4,
+        background: '#00ff00',
+      },
+    })
+      .withMetadata({ orientation: 6 })
+      .jpeg({ quality: 100 })
+      .toFile(join(graphicDirectory, filename))
+
+    const result = await render({
+      id: 'sample-post',
+      data: { title: 'A sample article', ogImageGraphic: filename },
+    })
+    if ('error' in result) throw new Error(result.error)
+
+    expect(
+      await graphicGeometry(result.png, 80, 160, result.graphicHash),
+    ).toEqual([
+      1200,
+      630,
+      true,
+      true,
+      true,
+      createHash('sha256')
+        .update(await readFile(join(graphicDirectory, filename)))
+        .digest('hex'),
+    ])
+  })
 
   it('renders an SVG with only a viewBox as a vector graphic', async () => {
     const filename = 'vector.svg'
@@ -371,6 +446,56 @@ describe('renderOgImage', () => {
       true,
       true,
     ])
+  })
+
+  it('draws the title and tags in the graphic layout', async () => {
+    const filename = 'clear.png'
+    await sharp({
+      create: {
+        width: 1,
+        height: 1,
+        channels: 4,
+        background: { r: 0, g: 0, b: 0, alpha: 0 },
+      },
+    })
+      .png()
+      .toFile(join(graphicDirectory, filename))
+
+    const empty = await render({
+      id: 'sample-post',
+      data: { title: '', ogImageGraphic: filename },
+    })
+    const titled = await render({
+      id: 'sample-post',
+      data: { title: 'A sample article', ogImageGraphic: filename },
+    })
+    const tagged = await render({
+      id: 'sample-post',
+      data: { title: '', tags: ['sample'], ogImageGraphic: filename },
+    })
+
+    if ('error' in empty) throw new Error(empty.error)
+    if ('error' in titled) throw new Error(titled.error)
+    if ('error' in tagged) throw new Error(tagged.error)
+
+    expect(
+      await leftColumnDifferences(empty.png, titled.png, tagged.png),
+    ).toEqual([true, true])
+  })
+
+  it('reports a graphic decode failure with the post id and filename', async () => {
+    const filename = 'broken.png'
+    await writeFile(join(graphicDirectory, filename), 'not an image')
+
+    const result = await render({
+      id: 'sample-post',
+      data: { title: 'A sample article', ogImageGraphic: filename },
+    })
+
+    expect(result).toEqual({
+      error:
+        'Unable to render OG image for post "sample-post" with graphic "broken.png".',
+    })
   })
 })
 

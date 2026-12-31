@@ -4,6 +4,8 @@ import { basename, isAbsolute, resolve, win32 } from 'node:path'
 
 import { errAsync, ResultAsync } from 'neverthrow'
 
+import { BoundaryError } from '#errors'
+
 const graphicDirectory = resolve(process.cwd(), 'src/assets/og-graphics')
 
 export type OgImageGraphic = {
@@ -11,12 +13,7 @@ export type OgImageGraphic = {
   hash: string
 }
 
-export class OgImageGraphicError extends Error {
-  constructor(message: string, cause: unknown) {
-    super(message, { cause })
-    this.name = new.target.name
-  }
-}
+class OgImageGraphicError extends BoundaryError {}
 
 const hasDirectory = (filename: string) =>
   filename !== basename(filename) ||

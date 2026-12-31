@@ -2,10 +2,11 @@ import { readFile } from 'node:fs/promises'
 import { createRequire } from 'node:module'
 
 import { okAsync, ResultAsync } from 'neverthrow'
-import { createElement } from 'react'
+import { createElement, type ReactElement } from 'react'
 import satori from 'satori'
 import sharp from 'sharp'
 
+import { BoundaryError } from '#errors'
 import {
   getOgImageGraphicUrl,
   loadOgImageGraphic,
@@ -19,9 +20,10 @@ const resolvePackageFile = (pkg: string, file: string) =>
 
 const frame = { width: 1200, height: 630 }
 const graphicArea = { left: 640, top: 80, width: 480, height: 470 }
-const titleFontSizes = [56, 48, 40, 32, 24]
+const minimumTitleFontSize = 24
+const titleFontSizes = [56, 48, 40, 32, minimumTitleFontSize]
 
-export type OgImagePost = {
+type OgImagePost = {
   id: string
   data: {
     title: string
@@ -30,19 +32,12 @@ export type OgImagePost = {
   }
 }
 
-export type OgImageRender = {
+type OgImageRender = {
   png: Buffer
   graphicHash?: string
 }
 
-abstract class OgImageBoundaryError extends Error {
-  constructor(message: string, cause: unknown) {
-    super(message, { cause })
-    this.name = new.target.name
-  }
-}
-
-class OgImageBuildError extends OgImageBoundaryError {}
+class OgImageBuildError extends BoundaryError {}
 
 type Fonts = Awaited<ReturnType<typeof loadFonts>>
 
@@ -105,7 +100,7 @@ const loadFonts = async () => {
 export { getOgImageGraphicUrl }
 
 export const failOgImageBuild = (cause: Error): never => {
-  // eslint-disable-next-line no-restricted-syntax -- Astro must fail static generation for invalid graphics.
+  // eslint-disable-next-line no-restricted-syntax -- Astro fails static generation only when an error is thrown.
   throw new OgImageBuildError(cause.message, cause)
 }
 
@@ -146,31 +141,10 @@ const siteName = () => {
   )
 }
 
-const tags = (post: OgImagePost) =>
-  (post.data.tags ?? []).map((tag) =>
-    createElement(
-      'span',
-      {
-        style: {
-          display: 'flex',
-          alignItems: 'center',
-          fontSize: '28px',
-          fontWeight: 500,
-          color: '#A1A1AA',
-          backgroundColor: '#1F1F1F',
-          border: '1px solid #2A2A2A',
-          borderRadius: '4px',
-          padding: '8px 20px',
-        },
-      },
-      tag,
-    ),
-  )
-
-const renderLegacySvg = async (post: OgImagePost, fonts: Fonts) => {
+const card = (content: ReactElement) => {
   const h = createElement
 
-  const element = h(
+  return h(
     'div',
     {
       style: {
@@ -204,6 +178,45 @@ const renderLegacySvg = async (post: OgImagePost, fonts: Fonts) => {
         boxSizing: 'border-box' as const,
       },
     }),
+    content,
+  )
+}
+
+const tags = (
+  post: OgImagePost,
+  extraStyle?: { maxWidth: string; wordBreak: 'break-all' },
+) =>
+  (post.data.tags ?? []).map((tag) =>
+    createElement(
+      'span',
+      {
+        style: {
+          display: 'flex',
+          alignItems: 'center',
+          fontSize: '28px',
+          fontWeight: 500,
+          color: '#A1A1AA',
+          backgroundColor: '#1F1F1F',
+          border: '1px solid #2A2A2A',
+          borderRadius: '4px',
+          padding: '8px 20px',
+          ...(extraStyle
+            ? {
+                maxWidth: extraStyle.maxWidth,
+                boxSizing: 'border-box' as const,
+                wordBreak: extraStyle.wordBreak,
+              }
+            : {}),
+        },
+      },
+      tag,
+    ),
+  )
+
+const renderLegacySvg = async (post: OgImagePost, fonts: Fonts) => {
+  const h = createElement
+
+  const element = card(
     h(
       'div',
       {
@@ -293,28 +306,7 @@ const graphicColumn = (post: OgImagePost, fontSize: number) => {
           maxWidth: '520px',
         },
       },
-      ...(post.data.tags ?? []).map((tag) =>
-        h(
-          'span',
-          {
-            style: {
-              display: 'flex',
-              alignItems: 'center',
-              maxWidth: '520px',
-              boxSizing: 'border-box' as const,
-              fontSize: '28px',
-              fontWeight: 500,
-              color: '#A1A1AA',
-              backgroundColor: '#1F1F1F',
-              border: '1px solid #2A2A2A',
-              borderRadius: '4px',
-              padding: '8px 20px',
-              wordBreak: 'break-all',
-            },
-          },
-          tag,
-        ),
-      ),
+      ...tags(post, { maxWidth: '520px', wordBreak: 'break-all' }),
     ),
   )
 }
@@ -324,61 +316,22 @@ const readSvgHeight = (svg: string) => {
   return height === undefined ? Number.POSITIVE_INFINITY : Number(height)
 }
 
-const renderGraphicSvg = async (
-  post: OgImagePost,
-  fonts: Fonts,
-): Promise<{ svg: string; height: number; fontSize: number }> => {
-  let result: { svg: string; height: number; fontSize: number } | undefined
-
+const fitTitleFontSize = async (post: OgImagePost, fonts: Fonts) => {
   for (const fontSize of titleFontSizes) {
     const svg = await satori(graphicColumn(post, fontSize), {
       width: graphicArea.width + 40,
       fonts,
     })
-    const height = readSvgHeight(svg)
-    result = { svg, height, fontSize }
-    if (height <= graphicArea.height) break
+    if (readSvgHeight(svg) <= graphicArea.height) return fontSize
   }
 
-  if (!result) {
-    return { svg: '', height: Number.POSITIVE_INFINITY, fontSize: 24 }
-  }
+  return minimumTitleFontSize
+}
 
+const renderGraphicSvg = async (post: OgImagePost, fonts: Fonts) => {
+  const fontSize = await fitTitleFontSize(post, fonts)
   const h = createElement
-  const outer = h(
-    'div',
-    {
-      style: {
-        width: `${String(frame.width)}px`,
-        height: `${String(frame.height)}px`,
-        display: 'flex',
-        flexDirection: 'column' as const,
-        background: 'linear-gradient(135deg, #0A0A0A 0%, #1a1a1a 100%)',
-        position: 'relative' as const,
-        fontFamily: 'IBM Plex Mono, Noto Sans JP',
-      },
-    },
-    h('div', {
-      style: {
-        width: `${String(frame.width)}px`,
-        height: '4px',
-        backgroundColor: '#DC2626',
-        position: 'absolute' as const,
-        top: 0,
-        left: 0,
-      },
-    }),
-    h('div', {
-      style: {
-        position: 'absolute' as const,
-        top: 0,
-        left: 0,
-        width: `${String(frame.width)}px`,
-        height: `${String(frame.height)}px`,
-        border: '1px solid #2A2A2A',
-        boxSizing: 'border-box' as const,
-      },
-    }),
+  const outer = card(
     h(
       'div',
       {
@@ -393,19 +346,15 @@ const renderGraphicSvg = async (
           justifyContent: 'center',
         },
       },
-      graphicColumn(post, result.fontSize),
+      graphicColumn(post, fontSize),
     ),
   )
 
-  return {
-    svg: await satori(outer, {
-      width: frame.width,
-      height: frame.height,
-      fonts,
-    }),
-    height: result.height,
-    fontSize: result.fontSize,
-  }
+  return satori(outer, {
+    width: frame.width,
+    height: frame.height,
+    fonts,
+  })
 }
 
 const renderGraphicPng = async (
@@ -413,7 +362,7 @@ const renderGraphicPng = async (
   fonts: Fonts,
   graphic: OgImageGraphic,
 ) => {
-  const { svg } = await renderGraphicSvg(post, fonts)
+  const svg = await renderGraphicSvg(post, fonts)
   const background = await sharp(Buffer.from(svg)).png().toBuffer()
   const resized = await sharp(graphic.buffer)
     .autoOrient()
