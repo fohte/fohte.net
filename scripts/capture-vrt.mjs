@@ -191,6 +191,17 @@ async function captureScreenshots() {
         })
 
         if (entry.name === 'article-phone-toc' && viewport.name === 'mobile') {
+          await page.locator('.phone-toc__summary').click()
+          await page.waitForFunction(() => {
+            const details = document.querySelector('.phone-toc details')
+            return details instanceof HTMLDetailsElement && !details.open
+          })
+          await page.locator('.phone-toc__summary').click()
+          await page.waitForFunction(() => {
+            const details = document.querySelector('.phone-toc details')
+            return details instanceof HTMLDetailsElement && details.open
+          })
+
           await page
             .locator('[data-phone-toc-list="top"] a[href="#topic-07a"]')
             .click()
@@ -215,14 +226,22 @@ async function captureScreenshots() {
             animations: 'disabled',
           })
 
+          const waitForReadingMenu = async (expectedOpen) => {
+            await page.waitForFunction((isOpen) => {
+              const nav = document.querySelector('[data-phone-toc-nav]')
+              const toggle = document.querySelector('[data-phone-toc-toggle]')
+              const activeLink = nav?.querySelector('[aria-current="location"]')
+              return (
+                nav instanceof HTMLElement &&
+                nav.hidden === !isOpen &&
+                toggle?.getAttribute('aria-expanded') === String(isOpen) &&
+                (!isOpen || activeLink != null)
+              )
+            }, expectedOpen)
+          }
+
           await page.locator('[data-phone-toc-toggle]').click()
-          await page.waitForFunction(() => {
-            const nav = document.querySelector('[data-phone-toc-nav]')
-            const activeLink = nav?.querySelector('[aria-current="location"]')
-            return (
-              nav instanceof HTMLElement && !nav.hidden && activeLink != null
-            )
-          })
+          await waitForReadingMenu(true)
           await page.screenshot({
             path: path.join(
               screenshotsDirectory,
@@ -242,18 +261,22 @@ async function captureScreenshots() {
             animations: 'disabled',
           })
 
+          await page
+            .locator('[data-phone-toc-shade]')
+            .click({ position: { x: 195, y: 760 } })
+          await waitForReadingMenu(false)
+
+          await page.locator('[data-phone-toc-toggle]').click()
+          await waitForReadingMenu(true)
+          await page.locator('[data-phone-toc-toggle]').click()
+          await waitForReadingMenu(false)
+
+          await page.locator('[data-phone-toc-toggle]').click()
+          await waitForReadingMenu(true)
           await page.locator('[data-phone-toc-link][href="#topic-07a"]').click()
+          await waitForReadingMenu(false)
           await page.waitForFunction(() => {
-            const nav = document.querySelector('[data-phone-toc-nav]')
-            const toggle = document.querySelector('[data-phone-toc-toggle]')
-            return (
-              nav instanceof HTMLElement &&
-              nav.hidden &&
-              toggle?.getAttribute('aria-expanded') === 'false' &&
-              window.location.hash === '#topic-07a'
-            )
-          })
-          await page.waitForFunction(() => {
+            if (window.location.hash !== '#topic-07a') return false
             const target = document.getElementById('topic-07a')
             return (
               target != null &&
