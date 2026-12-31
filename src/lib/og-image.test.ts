@@ -272,7 +272,8 @@ describe('renderOgImage', () => {
     const filename = 'clear.png'
     await writeEmptyGraphic(filename)
 
-    // This title measures 583.9px with a 0.227em space and 604.8px with a 0.6em space at 56px.
+    // Keep this title length: at 56px it fits the 600px column with a 0.227em space (583.9px)
+    // but not with a 0.6em space (604.8px).
     const natural = await render({
       id: 'sample-post',
       data: {
