@@ -42,6 +42,7 @@ export async function removeOrphanedEmbeddingCaches(
     if (removalResult.isErr()) {
       return err(removalResult.error)
     }
+    console.log(`[embedding-cache] Removed orphaned cache file for "${slug}"`)
   }
 
   return ok(undefined)
