@@ -64,6 +64,11 @@ const writeEmptyGraphic = async (filename: string) => {
     .toFile(join(graphicDirectory, filename))
 }
 
+const isWhitePixel = (data: Buffer, offset: number) =>
+  (data[offset] ?? 0) > 200 &&
+  (data[offset + 1] ?? 0) > 200 &&
+  (data[offset + 2] ?? 0) > 200
+
 const titleGlyphStartDistance = async (png: Buffer) => {
   const { data, info } = await sharp(png)
     .extract({ left: 80, top: 280, width: 520, height: 200 })
@@ -77,10 +82,7 @@ const titleGlyphStartDistance = async (png: Buffer) => {
 
     for (let x = 0; x < info.width; x += 1) {
       const offset = (y * info.width + x) * info.channels
-      const visible =
-        (data[offset] ?? 0) > 200 &&
-        (data[offset + 1] ?? 0) > 200 &&
-        (data[offset + 2] ?? 0) > 200
+      const visible = isWhitePixel(data, offset)
 
       if (visible && start === undefined) start = x
       if (!visible && start !== undefined) {
@@ -112,15 +114,13 @@ const titleUsesLargeFontSize = async (png: Buffer) => {
   for (let y = 0; y < info.height; y += 1) {
     for (let x = 0; x < info.width; x += 1) {
       const offset = (y * info.width + x) * info.channels
-      const visible =
-        (data[offset] ?? 0) > 200 &&
-        (data[offset + 1] ?? 0) > 200 &&
-        (data[offset + 2] ?? 0) > 200
+      const visible = isWhitePixel(data, offset)
 
       if (visible) rightmostPixel = Math.max(rightmostPixel, x + 300)
     }
   }
 
+  // x=600 separates the right edges at 48px (about x=570) and 56px (about x=650).
   return rightmostPixel > 600
 }
 
@@ -295,8 +295,8 @@ describe('renderOgImage', () => {
     const filename = 'clear.png'
     await writeEmptyGraphic(filename)
 
-    // At 56px, each word fits 520px; the full title is 583.9px with a 0.227em space
-    // and 604.8px with a 0.6em space, bracketing the 600px column.
+    // At 56px, this title fits the 600px column with a 0.227em space (583.9px) but not with
+    // a 0.6em space (604.8px); each word also fits a narrower column on its own line.
     const natural = await render({
       id: 'sample-post',
       data: {
