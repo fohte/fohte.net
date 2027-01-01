@@ -1,4 +1,7 @@
-import { phoneTocReadingBarHeight } from '#lib/phone-toc'
+import {
+  phoneTocReadingBarHeight,
+  phoneTocReadingBarMediaQuery,
+} from '#lib/phone-toc'
 import type { SectionViewEntry } from '#lib/section-view-ids'
 
 type SectionViewIdentifier = Pick<SectionViewEntry, 'headingId' | 'sectionId'>
@@ -33,7 +36,6 @@ export function startSectionViewTracking(
   let disposed = false
 
   const send = (heading: (typeof headings)[number]) => {
-    if (disposed || document.visibilityState !== 'visible') return
     if (window.gtag === undefined) return
 
     window.gtag('event', 'section_view', { section_id: heading.sectionId })
@@ -58,7 +60,7 @@ export function startSectionViewTracking(
       }
     },
     {
-      rootMargin: window.matchMedia('(max-width: 1023px)').matches
+      rootMargin: window.matchMedia(phoneTocReadingBarMediaQuery).matches
         ? `-${String(phoneTocReadingBarHeight)}px 0px 0px 0px`
         : '0px 0px 0px 0px',
       threshold: [0.5],

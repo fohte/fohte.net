@@ -74,7 +74,7 @@ describe('startSectionViewTracking', () => {
     vi.useRealTimers()
   })
 
-  it('sends once after an anchor jump settles and reports only headings visible at rest', () => {
+  it('ignores intersections until an anchor jump settles', () => {
     vi.useFakeTimers()
     document.body.innerHTML = `
       <div class="article-body">
@@ -94,12 +94,6 @@ describe('startSectionViewTracking', () => {
     const destination = required(
       root.querySelector<HTMLElement>('#destination'),
       'destination heading',
-    )
-    vi.spyOn(before, 'getBoundingClientRect').mockReturnValue(
-      new DOMRect(0, 5, 200, 30),
-    )
-    vi.spyOn(destination, 'getBoundingClientRect').mockReturnValue(
-      new DOMRect(0, 0, 200, 45),
     )
     const stop = startSectionViewTracking(
       [
@@ -250,9 +244,6 @@ describe('startSectionViewTracking', () => {
       root.querySelector<HTMLElement>('#destination'),
       'destination heading',
     )
-    vi.spyOn(target, 'getBoundingClientRect').mockReturnValue(
-      new DOMRect(0, 50, 200, 30),
-    )
     const stop = startSectionViewTracking(
       [{ headingId: 'destination', sectionId: 'destination' }],
       root,
@@ -288,9 +279,6 @@ describe('startSectionViewTracking', () => {
       root.querySelector<HTMLElement>('#destination'),
       'destination heading',
     )
-    vi.spyOn(target, 'getBoundingClientRect').mockReturnValue(
-      new DOMRect(0, 50, 200, 30),
-    )
     const stop = startSectionViewTracking(
       [{ headingId: 'destination', sectionId: 'destination' }],
       root,
@@ -307,9 +295,11 @@ describe('startSectionViewTracking', () => {
     vi.advanceTimersByTime(100)
     window.dispatchEvent(new Event('scroll'))
     vi.advanceTimersByTime(100)
+    observer.trigger(target, 1)
     callsDuringScroll.push([...gtag.mock.calls])
     window.dispatchEvent(new Event('scroll'))
     vi.advanceTimersByTime(179)
+    observer.trigger(target, 1)
     callsDuringScroll.push([...gtag.mock.calls])
     vi.advanceTimersByTime(1)
     observer.trigger(target, 1)
@@ -335,9 +325,6 @@ describe('startSectionViewTracking', () => {
       root.querySelector<HTMLElement>('#destination'),
       'destination heading',
     )
-    vi.spyOn(target, 'getBoundingClientRect').mockReturnValue(
-      new DOMRect(0, 50, 200, 30),
-    )
     const readyStateSpy = vi
       .spyOn(document, 'readyState', 'get')
       .mockReturnValue('loading')
@@ -351,6 +338,7 @@ describe('startSectionViewTracking', () => {
       'observer',
     )
     vi.advanceTimersByTime(181)
+    observer.trigger(target, 1)
     const callsBeforeLoad = [...gtag.mock.calls]
     window.dispatchEvent(new Event('load'))
     vi.advanceTimersByTime(181)
@@ -365,7 +353,7 @@ describe('startSectionViewTracking', () => {
     stop()
   })
 
-  it('sends a desktop h1 that lands at the top from an initial anchor', () => {
+  it('sends a desktop h1 after an initial anchor settles', () => {
     vi.useFakeTimers()
     window.innerWidth = 1280
     document.body.innerHTML =
@@ -378,9 +366,6 @@ describe('startSectionViewTracking', () => {
       root.querySelector<HTMLElement>('#intro'),
       'intro heading',
     )
-    vi.spyOn(target, 'getBoundingClientRect').mockReturnValue(
-      new DOMRect(0, 0, 200, 45),
-    )
     vi.spyOn(document, 'readyState', 'get').mockReturnValue('complete')
     window.location.hash = '#intro'
     const stop = startSectionViewTracking(
@@ -391,8 +376,9 @@ describe('startSectionViewTracking', () => {
       MockIntersectionObserver.instances[0] ?? null,
       'observer',
     )
-    vi.advanceTimersByTime(181)
+    observer.trigger(target, 1)
     const callsBeforeIntersection = [...gtag.mock.calls]
+    vi.advanceTimersByTime(181)
     observer.trigger(target, 1)
 
     const callsAroundIntersection = () => [
@@ -419,9 +405,6 @@ describe('startSectionViewTracking', () => {
     const target = required(
       root.querySelector<HTMLElement>('#intro'),
       'intro heading',
-    )
-    vi.spyOn(target, 'getBoundingClientRect').mockReturnValue(
-      new DOMRect(0, 0, 200, 45),
     )
     vi.spyOn(document, 'readyState', 'get').mockReturnValue('complete')
     setVisibilityState('hidden')

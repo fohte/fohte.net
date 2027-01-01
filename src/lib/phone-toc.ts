@@ -10,6 +10,9 @@ export interface PhoneTocEntry extends PhoneTocHeading {
 }
 
 export const phoneTocReadingBarHeight = 40
+// Matches the reading bar's CSS breakpoint so section tracking uses its inset
+// only while the bar is visible.
+export const phoneTocReadingBarMediaQuery = '(max-width: 1023px)'
 
 export function normalizePhoneTocHeadings(
   headings: PhoneTocHeading[],
