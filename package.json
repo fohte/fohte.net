@@ -7,6 +7,7 @@
   "imports": {
     "#*.astro": "./src/*.astro",
     "#*.json": "./src/*.json",
+    "#*.json.ts": "./src/*.json.ts",
     "#*.tsx": "./src/*.tsx",
     "#*": "./src/*.ts"
   },
