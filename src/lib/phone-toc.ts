@@ -9,6 +9,8 @@ export interface PhoneTocEntry extends PhoneTocHeading {
   mark: string | undefined
 }
 
+export const phoneTocReadingBarHeight = 40
+
 export function normalizePhoneTocHeadings(
   headings: PhoneTocHeading[],
 ): PhoneTocEntry[] {

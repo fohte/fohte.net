@@ -1,8 +1,8 @@
+import { phoneTocReadingBarHeight } from '#lib/phone-toc'
 import type { SectionViewEntry } from '#lib/section-view-ids'
 
 type SectionViewIdentifier = Pick<SectionViewEntry, 'headingId' | 'sectionId'>
 
-const obscuredTop = 40
 const scrollIdleDelay = 180
 
 declare global {
@@ -56,7 +56,10 @@ export function startSectionViewTracking(
         }
       }
     },
-    { rootMargin: `-${String(obscuredTop)}px 0px 0px 0px`, threshold: [0.5] },
+    {
+      rootMargin: `-${String(phoneTocReadingBarHeight)}px 0px 0px 0px`,
+      threshold: [0.5],
+    },
   )
 
   const visibleRatio = (element: HTMLElement) => {
@@ -65,7 +68,7 @@ export function startSectionViewTracking(
     const visibleHeight = Math.max(
       0,
       Math.min(rect.bottom, window.innerHeight) -
-        Math.max(rect.top, obscuredTop),
+        Math.max(rect.top, phoneTocReadingBarHeight),
     )
     return visibleHeight / rect.height
   }
@@ -120,7 +123,6 @@ export function startSectionViewTracking(
   }
 
   window.addEventListener('scroll', onScroll, { passive: true })
-  window.addEventListener('scrollend', onScrollEnd)
   document.addEventListener('scrollend', onScrollEnd)
   document.addEventListener('click', onClick, true)
 
@@ -143,7 +145,6 @@ export function startSectionViewTracking(
     if (idleTimer !== undefined) window.clearTimeout(idleTimer)
     observer.disconnect()
     window.removeEventListener('scroll', onScroll)
-    window.removeEventListener('scrollend', onScrollEnd)
     document.removeEventListener('scrollend', onScrollEnd)
     document.removeEventListener('click', onClick, true)
   }

@@ -58,6 +58,7 @@ describe('startSectionViewTracking', () => {
   afterEach(() => {
     window.gtag = originalGtag
     vi.unstubAllGlobals()
+    vi.restoreAllMocks()
     vi.useRealTimers()
   })
 
@@ -115,7 +116,7 @@ describe('startSectionViewTracking', () => {
     stop()
   })
 
-  it('uses the 40px safe area, threshold, and unobserves a heading after its event', () => {
+  it('sends when at least half of a heading is visible', () => {
     document.body.innerHTML =
       '<div class="article-body"><h2 id="topic">Topic</h2></div>'
     const root = required(
@@ -142,6 +143,57 @@ describe('startSectionViewTracking', () => {
     expect(gtag.mock.calls).toEqual([
       ['event', 'section_view', { section_id: 'topic' }],
     ])
+
+    stop()
+  })
+
+  it('limits the observer root to the area below the reading bar', () => {
+    document.body.innerHTML =
+      '<div class="article-body"><h2 id="topic">Topic</h2></div>'
+    const root = required(
+      document.querySelector<HTMLElement>('.article-body'),
+      'article body',
+    )
+    const stop = startSectionViewTracking(
+      [{ headingId: 'topic', sectionId: 'topic' }],
+      root,
+    )
+    const observer = required(
+      MockIntersectionObserver.instances[0] ?? null,
+      'observer',
+    )
+
+    expect(observer.options).toEqual({
+      rootMargin: '-40px 0px 0px 0px',
+      threshold: [0.5],
+    })
+
+    stop()
+  })
+
+  it('unobserves a heading after sending its event', () => {
+    document.body.innerHTML =
+      '<div class="article-body"><h2 id="topic">Topic</h2></div>'
+    const root = required(
+      document.querySelector<HTMLElement>('.article-body'),
+      'article body',
+    )
+    const target = required(
+      root.querySelector<HTMLElement>('#topic'),
+      'topic heading',
+    )
+    const stop = startSectionViewTracking(
+      [{ headingId: 'topic', sectionId: 'topic' }],
+      root,
+    )
+    const observer = required(
+      MockIntersectionObserver.instances[0] ?? null,
+      'observer',
+    )
+
+    observer.trigger(target, 0.5)
+
+    expect(observer.unobserve.mock.calls).toEqual([[target]])
 
     stop()
   })
@@ -179,6 +231,50 @@ describe('startSectionViewTracking', () => {
     stop()
   })
 
+  it('extends the idle timer while scrolling continues', () => {
+    vi.useFakeTimers()
+    document.body.innerHTML = `
+      <div class="article-body"><h2 id="destination">Destination</h2></div>
+      <a href="#destination">Jump</a>
+    `
+    const root = required(
+      document.querySelector<HTMLElement>('.article-body'),
+      'article body',
+    )
+    const target = required(
+      root.querySelector<HTMLElement>('#destination'),
+      'destination heading',
+    )
+    vi.spyOn(target, 'getBoundingClientRect').mockReturnValue(
+      new DOMRect(0, 50, 200, 30),
+    )
+    const stop = startSectionViewTracking(
+      [{ headingId: 'destination', sectionId: 'destination' }],
+      root,
+    )
+    const callsDuringScroll: Array<typeof gtag.mock.calls> = []
+
+    required(document.querySelector('a'), 'jump link').dispatchEvent(
+      new MouseEvent('click', { bubbles: true, cancelable: true }),
+    )
+    vi.advanceTimersByTime(100)
+    window.dispatchEvent(new Event('scroll'))
+    vi.advanceTimersByTime(100)
+    callsDuringScroll.push([...gtag.mock.calls])
+    window.dispatchEvent(new Event('scroll'))
+    vi.advanceTimersByTime(179)
+    callsDuringScroll.push([...gtag.mock.calls])
+    vi.advanceTimersByTime(1)
+
+    const callsAfterIdle = () => [callsDuringScroll, gtag.mock.calls]
+    expect(callsAfterIdle()).toEqual([
+      [[], []],
+      [['event', 'section_view', { section_id: 'destination' }]],
+    ])
+
+    stop()
+  })
+
   it('waits for initial anchor positioning before measuring visible headings', () => {
     vi.useFakeTimers()
     document.body.innerHTML =
@@ -194,17 +290,25 @@ describe('startSectionViewTracking', () => {
     vi.spyOn(target, 'getBoundingClientRect').mockReturnValue(
       new DOMRect(0, 50, 200, 30),
     )
+    const readyStateSpy = vi
+      .spyOn(document, 'readyState', 'get')
+      .mockReturnValue('loading')
     window.location.hash = '#destination'
     const stop = startSectionViewTracking(
       [{ headingId: 'destination', sectionId: 'destination' }],
       root,
     )
+    vi.advanceTimersByTime(181)
+    const callsBeforeLoad = [...gtag.mock.calls]
     window.dispatchEvent(new Event('load'))
     vi.advanceTimersByTime(181)
 
-    expect(gtag.mock.calls).toEqual([
-      ['event', 'section_view', { section_id: 'destination' }],
+    const callsAroundLoad = () => [callsBeforeLoad, gtag.mock.calls]
+    expect(callsAroundLoad()).toEqual([
+      [],
+      [['event', 'section_view', { section_id: 'destination' }]],
     ])
+    readyStateSpy.mockRestore()
     stop()
   })
 
