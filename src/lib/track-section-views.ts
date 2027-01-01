@@ -33,6 +33,7 @@ export function startSectionViewTracking(
   let disposed = false
 
   const send = (heading: (typeof headings)[number]) => {
+    if (disposed || document.visibilityState !== 'visible') return
     if (window.gtag === undefined) return
 
     window.gtag('event', 'section_view', { section_id: heading.sectionId })
@@ -42,7 +43,7 @@ export function startSectionViewTracking(
 
   const observer = new IntersectionObserver(
     (observations) => {
-      if (paused) return
+      if (disposed || paused || document.visibilityState !== 'visible') return
       for (const observation of observations) {
         const heading = headings.find(
           ({ element }) => element === observation.target,
@@ -57,21 +58,12 @@ export function startSectionViewTracking(
       }
     },
     {
-      rootMargin: `-${String(phoneTocReadingBarHeight)}px 0px 0px 0px`,
+      rootMargin: window.matchMedia('(max-width: 1023px)').matches
+        ? `-${String(phoneTocReadingBarHeight)}px 0px 0px 0px`
+        : '0px 0px 0px 0px',
       threshold: [0.5],
     },
   )
-
-  const visibleRatio = (element: HTMLElement) => {
-    const rect = element.getBoundingClientRect()
-    if (rect.height <= 0) return 0
-    const visibleHeight = Math.max(
-      0,
-      Math.min(rect.bottom, window.innerHeight) -
-        Math.max(rect.top, phoneTocReadingBarHeight),
-    )
-    return visibleHeight / rect.height
-  }
 
   const observeRemaining = () => {
     for (const heading of remaining) observer.observe(heading.element)
@@ -82,10 +74,7 @@ export function startSectionViewTracking(
     paused = false
     if (idleTimer !== undefined) window.clearTimeout(idleTimer)
     idleTimer = undefined
-    for (const heading of remaining) {
-      if (visibleRatio(heading.element) >= 0.5) send(heading)
-    }
-    observeRemaining()
+    if (document.visibilityState === 'visible') observeRemaining()
   }
 
   const scheduleFinish = () => {
@@ -106,6 +95,16 @@ export function startSectionViewTracking(
   const onScrollEnd = () => {
     finishPause()
   }
+  const onVisibilityChange = () => {
+    if (document.visibilityState !== 'visible') {
+      observer.disconnect()
+      return
+    }
+    if (!paused && !disposed) {
+      observer.disconnect()
+      observeRemaining()
+    }
+  }
   const onClick = (event: MouseEvent) => {
     const target = event.target
     if (!(target instanceof Element)) return
@@ -125,6 +124,7 @@ export function startSectionViewTracking(
   window.addEventListener('scroll', onScroll, { passive: true })
   document.addEventListener('scrollend', onScrollEnd)
   document.addEventListener('click', onClick, true)
+  document.addEventListener('visibilitychange', onVisibilityChange)
 
   if (paused) {
     if (document.readyState === 'complete') scheduleFinish()
@@ -136,7 +136,7 @@ export function startSectionViewTracking(
         },
         { once: true },
       )
-  } else {
+  } else if (document.visibilityState === 'visible') {
     observeRemaining()
   }
 
@@ -147,5 +147,6 @@ export function startSectionViewTracking(
     window.removeEventListener('scroll', onScroll)
     document.removeEventListener('scrollend', onScrollEnd)
     document.removeEventListener('click', onClick, true)
+    document.removeEventListener('visibilitychange', onVisibilityChange)
   }
 }
