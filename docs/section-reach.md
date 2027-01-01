@@ -7,7 +7,7 @@
 
 ## 集計できる期間
 
-**計測の開始日は 2027-01-02 (Asia/Tokyo) です。開始日が 2027-01-02 より前の期間からは、到達率を求めないでください。**
+**計測の開始日は 2027-01-02 (Asia/Tokyo) です。`start_date` が 2027-01-02 より前の期間からは、到達率を求めないでください。** 開始日は、計測の本番反映と [`section_id` の登録](#ga4-のカスタムディメンション) がそろった日の翌日です。
 
 GA4 のデータがレポートに反映されるまで [24〜48 時間](https://support.google.com/analytics/answer/11198161) かかります。期間の終了 (`end_date` の 24:00、Asia/Tokyo) から 48 時間たっていない場合、集計にある値も暫定です。
 
@@ -38,7 +38,7 @@ GA4 のデータがレポートに反映されるまで [24〜48 時間](https:/
 
 ### 2. 閲覧ユーザー数 (分母) を取得する
 
-`ga4_run_report` を次の引数で呼びます。
+`ga4_run_report` は GA4 MCP のレポート取得ツール (GA4 Data API の `runReport`) です。次の引数で呼びます。
 
 ```json
 {
@@ -144,10 +144,12 @@ GA4 のデータがレポートに反映されるまで [24〜48 時間](https:/
 - 手順 2 と 3 の応答の `metadata.data_loss_from_other_row` が false (true は、一部の行が `(other)` にまとめられたことを示す)
 - 手順 2 と 3 の応答の `metadata.subject_to_thresholding` が true でない (true は、少人数のデータが除かれた可能性を示す。項目が無い場合は true でないとみなす)
 
-見出しを足した日は、記事のファイル `src/content/posts/<slug>.mdx` の git の履歴で調べます ([GitHub](https://github.com/fohte/fohte.net/commits/master/src/content/posts) でも確認できます)。次のコマンドは、指定した文字列の出現数が変わったコミットを新しい順に表示します。見出し行を最後に追加したコミットの日付を使ってください。
+見出しを足した日は、記事のファイル `src/content/posts/<slug>.mdx` の git の履歴で調べます ([GitHub](https://github.com/fohte/fohte.net/commits/master/src/content/posts) でも確認できます)。次のコマンドは、見出し行を追加または削除したコミットを新しい順に表示します。最後に追加したコミットの日付を使ってください。
+
+`<見出し行>` には `## 設定` のように MDX に書かれた行を指定します。`.sections.json` の `text` と MDX の記法が違うと (インラインコードやリンクを含む見出しなど) 何も表示されないので、ファイルで表記を確認してください。
 
 ```bash
-TZ=Asia/Tokyo git log -p -S'<見出しの名称>' --date=format-local:'%Y-%m-%d' --format='%cd %h %s' -- src/content/posts/<slug>.mdx
+TZ=Asia/Tokyo git log -p -G'^<見出し行>$' --date=format-local:'%Y-%m-%d' --format='%cd %h %s' -- src/content/posts/<slug>.mdx
 ```
 
 ## 見出し一覧に無い `section_id`
