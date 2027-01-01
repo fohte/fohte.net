@@ -14,6 +14,7 @@ import { formatPostDate } from '#lib/format-post-date'
 import { failOgImageBuild } from '#lib/og-image'
 import { getOgImageGraphicUrl } from '#lib/og-image-graphic'
 import { normalizePhoneTocHeadings } from '#lib/phone-toc'
+import { createSectionViewEntries } from '#lib/section-view-ids'
 import { mdxComponents } from '#components/mdx/index.tsx'
 
 export async function getStaticPaths() {
@@ -31,6 +32,7 @@ const tocHeadings = headings.filter(
   (h) => h.depth <= 3 && h.slug !== 'footnote-label',
 )
 const phoneTocHeadings = normalizePhoneTocHeadings(tocHeadings)
+const sectionViewEntries = createSectionViewEntries(headings)
 const ogImage =
   post.data.ogImageGraphic !== undefined
     ? await getOgImageGraphicUrl(post.id, post.data.ogImageGraphic).match(
@@ -151,7 +153,15 @@ const relatedPostsData = await (async () => {
       <hr class="border-border" />
 
       <!-- Article Body -->
-      <div class="article-body text-sm leading-loose md:text-base">
+      <div
+        class="article-body text-sm leading-loose md:text-base"
+        data-section-view-entries={JSON.stringify(
+          sectionViewEntries.map(({ headingId, sectionId }) => ({
+            headingId,
+            sectionId,
+          })),
+        )}
+      >
         <Content components={mdxComponents} />
       </div>
 
@@ -188,6 +198,20 @@ const relatedPostsData = await (async () => {
     }
   </div>
 </BaseLayout>
+
+<script>
+  import { startSectionViewTracking } from '#lib/track-section-views'
+
+  const dataElement = document.querySelector<HTMLElement>(
+    '[data-section-view-entries]',
+  )
+  if (dataElement?.dataset.sectionViewEntries) {
+    startSectionViewTracking(
+      JSON.parse(dataElement.dataset.sectionViewEntries),
+      dataElement,
+    )
+  }
+</script>
 
 <style>
   .article-head--graphic {
